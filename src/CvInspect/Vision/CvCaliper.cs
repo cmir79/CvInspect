@@ -213,6 +213,7 @@ public static class CvCaliper
         var prof = new double[profLen];
         var valid = new bool[profLen];
         var anyValid = false;
+        var view = new PixelView(img);   // 크기·주소는 여기서 한 번 — 표본마다 Mat 속성을 읽으면 표본마다 네이티브 호출이 붙는다
         for (var k = -half; k <= half; k++)
         {
             double sum = 0;
@@ -220,7 +221,7 @@ public static class CvCaliper
             for (var p = 0; p < proj; p++)
             {
                 var off = p - (proj - 1) / 2.0;
-                var v = SampleBilinear(img, cx + nX * k + dirX * off, cy + nY * k + dirY * off);
+                var v = SampleBilinear(view, cx + nX * k + dirX * off, cy + nY * k + dirY * off);
                 if (v is null) continue;
                 sum += v.Value;
                 cnt++;
@@ -232,6 +233,7 @@ public static class CvCaliper
                 anyValid = true;
             }
         }
+        GC.KeepAlive(img);   // view 가 img 의 네이티브 버퍼를 가리키는 동안 img 가 거둬지지 않게
         if (!anyValid) return null;   // 프로파일 전체가 이미지 밖 — 검출 불능
 
         // 무효(이미지 밖) 열 경계 복제 — 볼록 이미지에서 유효 열은 연속이라 전방 채움으로 앞/뒤(및 드문 중간 결손) 모두 덮음.
@@ -288,15 +290,57 @@ public static class CvCaliper
     /// 프로세스가 죽는다(캐치 불가). 좌표가 유한하고 범위 안일 때만 샘플한다.</summary>
     internal static double? SampleBilinear(Mat img, double x, double y)
     {
+        var v = SampleBilinear(new PixelView(img), x, y);
+        GC.KeepAlive(img);
+        return v;
+    }
+
+    /// <summary><see cref="SampleBilinear(Mat, double, double)"/> 와 같은 산식 — 크기·주소를 미리 읽어 둔 창에서.</summary>
+    internal static double? SampleBilinear(in PixelView img, double x, double y)
+    {
         if (!(x >= 0 && y >= 0 && x <= img.Cols - 1.001 && y <= img.Rows - 1.001)) return null;
         var x0 = (int)x;
         var y0 = (int)y;
         var fx = x - x0;
         var fy = y - y0;
-        double v00 = img.At<byte>(y0, x0);
-        double v01 = img.At<byte>(y0, x0 + 1);
-        double v10 = img.At<byte>(y0 + 1, x0);
-        double v11 = img.At<byte>(y0 + 1, x0 + 1);
+        double v00 = img.At(y0, x0);
+        double v01 = img.At(y0, x0 + 1);
+        double v10 = img.At(y0 + 1, x0);
+        double v11 = img.At(y0 + 1, x0 + 1);
         return v00 * (1 - fx) * (1 - fy) + v01 * fx * (1 - fy) + v10 * (1 - fx) * fy + v11 * fx * fy;
+    }
+
+    /// <summary>
+    /// 화소 읽기 창 — Mat 의 크기·시작 주소·행 간격(step)·원소 크기를 한 번 읽어 둔다.
+    /// <c>Mat.At</c>·<c>Cols</c>·<c>Rows</c> 는 부를 때마다 네이티브 호출을 거치므로 표본마다 부르면 캘리퍼·라인·서클 파인더의
+    /// 시간 대부분이 그 호출에 쓰인다 — 프로파일마다 한 번 읽어 두고 표본은 포인터로 읽는다.
+    /// 주소 산식은 <c>At&lt;byte&gt;(y, x)</c> 와 같다: <c>Data + y*step + x*elemSize</c>, 형·범위 검사 없음
+    /// (8UC3 이면 첫 채널, 16U 면 낮은 바이트 — 회귀 CvCaliperSampleTests 가 <c>At&lt;byte&gt;</c> 판과 비트 대조한다).
+    /// 부분 Mat(ROI)은 Data 가 ROI 첫 화소, step 이 부모 행 폭이라 그대로 맞다.
+    /// Mat 이 살아 있는 동안만 쓴다(부르는 쪽이 <c>GC.KeepAlive</c>).
+    /// <b>범위 검사가 없다</b> — 범위는 <see cref="SampleBilinear(in PixelView, double, double)"/> 의 부정형 경계식이
+    /// 지킨다. 그 줄을 한 글자라도 바꾸면 범위 밖·NaN 좌표가 네이티브 메모리를 찔러 프로세스가 죽는다(캐치 불가).
+    /// </summary>
+    internal readonly struct PixelView
+    {
+        public readonly IntPtr Data;
+        public readonly nint Step;
+        public readonly nint Elem;
+        public readonly int Cols;
+        public readonly int Rows;
+
+        public PixelView(Mat m)
+        {
+            // 해제된 Mat 은 여기서 ObjectDisposedException 으로 — 이 OpenCvSharp 판의 Cols 는 해제 여부를 보지 않고
+            // 네이티브를 불러 접근 위반으로 프로세스가 죽는다(캐치 불가, 회귀 CvParallelTests 의 해제된 Mat 시험에서 실측).
+            m.ThrowIfDisposed();
+            Cols = m.Cols;
+            Rows = m.Rows;
+            Data = m.Data;
+            Step = (nint)m.Step();
+            Elem = m.ElemSize();
+        }
+
+        public unsafe byte At(int y, int x) => *((byte*)Data + y * Step + x * Elem);
     }
 }
