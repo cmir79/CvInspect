@@ -312,10 +312,12 @@ public static class CvCaliper
 
     /// <summary>
     /// 화소 읽기 창 — Mat 의 크기·시작 주소·행 간격(step)·원소 크기를 한 번 읽어 둔다.
-    /// <c>Mat.At</c>·<c>Cols</c>·<c>Rows</c> 는 부를 때마다 네이티브 호출을 거치므로 표본마다 부르면 캘리퍼·라인·서클 파인더의
-    /// 시간 대부분이 그 호출에 쓰인다 — 프로파일마다 한 번 읽어 두고 표본은 포인터로 읽는다.
-    /// 주소 산식은 <c>At&lt;byte&gt;(y, x)</c> 와 같다: <c>Data + y*step + x*elemSize</c>, 형·범위 검사 없음
-    /// (8UC3 이면 첫 채널, 16U 면 낮은 바이트 — 회귀 CvCaliperSampleTests 가 <c>At&lt;byte&gt;</c> 판과 비트 대조한다).
+    /// <c>Mat.At</c>·<c>Cols</c>·<c>Rows</c> 는 부를 때마다 네이티브 호출을 거치므로 표본마다 부르면 그 비용이 표본 수만큼 쌓인다
+    /// — 프로파일마다 한 번 읽어 두고 표본은 포인터로 읽는다.
+    /// 주소 산식은 <c>Ptr(y, x)</c> 의 첫 바이트다: <c>Data + y*step + x*elemSize</c>, 형·범위 검사 없음
+    /// (8UC3 이면 첫 채널, 16U 면 낮은 바이트). 이것은 OpenCvSharp4 의 <c>At&lt;byte&gt;</c> 가 읽던 주소와 같지만,
+    /// 지금 바인딩(OpenCvSharp5 5.1)의 <c>At&lt;T&gt;</c> 는 원소 형이 T 와 다르면 던진다 — 그래서 여기를 <c>At&lt;byte&gt;</c> 로
+    /// 되돌리면 8UC3·16U 입력에서 예외가 난다. 회귀 CvCaliperSampleTests 가 <c>Ptr</c> + <c>Marshal.ReadByte</c> 참조와 비트 대조한다.
     /// 부분 Mat(ROI)은 Data 가 ROI 첫 화소, step 이 부모 행 폭이라 그대로 맞다.
     /// Mat 이 살아 있는 동안만 쓴다(부르는 쪽이 <c>GC.KeepAlive</c>).
     /// <b>범위 검사가 없다</b> — 범위는 <see cref="SampleBilinear(in PixelView, double, double)"/> 의 부정형 경계식이
@@ -331,8 +333,9 @@ public static class CvCaliper
 
         public PixelView(Mat m)
         {
-            // 해제된 Mat 은 여기서 ObjectDisposedException 으로 — 이 OpenCvSharp 판의 Cols 는 해제 여부를 보지 않고
-            // 네이티브를 불러 접근 위반으로 프로세스가 죽는다(캐치 불가, 회귀 CvParallelTests 의 해제된 Mat 시험에서 실측).
+            // 해제된 Mat 은 여기서 ObjectDisposedException 으로 고정한다. OpenCvSharp4 4.13 의 Cols 는 해제 여부를 보지 않고
+            // 네이티브를 불러 접근 위반으로 프로세스가 죽었다(캐치 불가, 회귀 CvParallelTests 의 해제된 Mat 시험에서 실측).
+            // 5.1 바인딩이 스스로 막는지는 재지 않았다 — 이 줄이 있으면 바인딩 판과 무관하게 직렬·병렬이 같은 예외 형을 낸다.
             m.ThrowIfDisposed();
             Cols = m.Cols;
             Rows = m.Rows;

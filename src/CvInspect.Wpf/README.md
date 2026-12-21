@@ -162,8 +162,8 @@ time) and falls back to fixed colors otherwise.
 `CvProp…RowVm` rows, `CvPropRowBldr` and the four `CvProp…Evt` records moved from this package into
 `CvInspect` with the same names and namespace. This package forwards them, so code and XAML built
 against 0.33 keep working — but raise both packages together. A core-only or non-WPF host can build
-the same rows itself with `CvPropRowBldr.Build`. The builder is reflection-based, so under IL2CPP
-managed stripping keep the option types (for example with `link.xml`), or rows silently go missing.
+the same rows itself with `CvPropRowBldr.Build`. The builder is reflection-based, so if you trim the
+application, keep the option types, or rows silently go missing.
 
 The editor follows `PropertyChanged` through a weak subscription: a dropped editor never keeps the
 POCO's rows alive. What is left on the source after its rows are collected is one small bridge

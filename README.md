@@ -27,9 +27,9 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
 - **A pattern finder built around measurements, not defaults.** Rotation (and optional scale) is a
   coarse-to-fine stepped search with parabolic angle interpolation and a parallel angle sweep.
   Rectangular templates rotate the *scene* rather than the template, because masked matching
-  measured 6× slower; circular templates keep the mask since it does real work there. A search
+  measured 6× slower (with OpenCV 4.x); circular templates keep the mask since it does real work there. A search
   region is the *allowed centre region*, so a target half outside the box is still found. Empty
-  scenes finish at the coarse stage and return early (measured 3.7 s → 0.05 s) — *early*, not empty:
+  scenes finish at the coarse stage and return early (measured 3.7 s → 0.05 s with OpenCV 4.x) — *early*, not empty:
   a rectangle-trained template still returns its best candidate carrying a near-zero score, so
   **judge on the score against `AcceptScore`, never on "a pose came back" or on the result count**.
   Multiple hits come
@@ -156,6 +156,10 @@ The Windows `OpenCvSharp5.Windows` meta-package also works, but besides the runt
 Either way, the Windows native runtime ships an `opencv_videoio_ffmpeg` codec
 (`opencv_videoio_ffmpeg510_64.dll`) that is LGPL-2.1 — the meta-package pulls in
 `OpenCvSharp5.runtime.win`, so picking the runtime package directly carries the same codec.
+On Linux there is no separate codec file to drop: the runtime package's own README states that the
+full `OpenCvSharp5.official.runtime.linux-x64` package links FFmpeg (LGPL-2.1) and Tesseract
+statically into `libOpenCvSharpExtern.so`, and points to the `.slim` package (no `videoio`) for a
+reduced module set. The recipe below only covers Windows.
 Choosing the runtime is deliberately left to you; see
 [THIRD-PARTY-NOTICES.md](https://github.com/cmir79/CvInspect/blob/main/THIRD-PARTY-NOTICES.md).
 
@@ -170,12 +174,19 @@ silently stop writes through the `Mat` from reaching the frame. Interpolated out
 (`WarpAffine`, `WarpPolar`) are not byte-identical between the two OpenCV releases (the test suite's
 drift canary pins them; the size of the difference is not characterized here) — re-check
 tolerances that were tuned against exact values.
+Two binding changes surface in consumer code rather than in this library: the `Mat.CvtColor(...)`
+extension method is gone (call `Cv2.CvtColor`; this one fails at compile time), and `Mat.At<T>` /
+`Get<T>` now throw when `T` does not match the element type (seen on 5.1.0.20261220 with `At<byte>` on
+`CV_8UC3` and `CV_16UC1`) — OpenCvSharp4 read the first bytes silently. The second one passes the
+build and fails on the first frame, so search for `At<` on multi-channel or 16-bit `Mat`s and read them
+with a matching `T` or through `Ptr`.
 
 **If you do not want that codec in your output**, drop it during the build. Only
 `CvInspect.Imaging`'s `VideoCaptureCam` (video-file playback) needs it, and `videoio` is
 demand-loaded, so everything else keeps working without it — USB webcams included, since they go
 through the Media Foundation / DirectShow backends inside the main native library (the demo's
-single-file exe ships without the codec and streams a webcam). Two targets are required, because
+single-file exe shipped without the codec and streamed a webcam — checked with the OpenCvSharp4
+runtime, not re-run on 5.1). Two targets are required, because
 the publish list and the build output are separate item flows — removing from one leaves the
 file in the other:
 
@@ -293,15 +304,16 @@ CvLog.Sink = (level, source, message, ex) => myLogger.Log(level, source, message
 - **1 or more caps both.** A line or circle finder pass splits its calipers across up to that many threads,
   but only when the pass is large enough — calipers × profile length (2·max(2, ⌊search length / 2⌋) + 1) ×
   projection width (at least 1) of at least 20,000 samples. Below that the pass stays serial, because waking pool
-  threads costs more than a small pass saves when it runs once per inspection. The default caliper size
+  threads can cost more than a small pass saves when it runs once per inspection. The default caliper size
   (search 40, projection 5) stays serial even with 90 calipers. The pattern finder uses the value as
   `MaxDegreeOfParallelism` for every sweep, so 1 makes it serial as well.
 - **Results do not depend on the thread count, down to the bit.** Caliper hits are written to their caliper's
   slot and collected in caliper order (the fit depends on point order), and refit passes run one after
   another. If calipers throw, the exception of the lowest-numbered one is rethrown in its own type, as the
   serial loop would have thrown it — it is not wrapped in an `AggregateException`.
-- **If your application already runs several finder calls in parallel, leave it at 0 or 1** — nested
-  parallelism oversubscribes the thread pool.
+- **If your application already runs several finder calls in parallel, set it to 1** — nested
+  parallelism oversubscribes the thread pool. 0 keeps the calipers serial but leaves the pattern finder's
+  sweeps uncapped, as before the setting existed.
 - The value is read once per loop (caliper pass or pattern sweep); changing it while a loop runs affects the
   next loop. It is not part of any option class or recipe, and the library reads no environment variable —
   set it at startup from your own configuration. Negative values throw `ArgumentOutOfRangeException`.

@@ -58,6 +58,10 @@ its own OpenCV build), and that choice carries licenses this project cannot pick
   meta-package pulls that same runtime in — so choosing the runtime package directly does not
   avoid the codec. FFmpeg is **LGPL-2.1-or-later**, which attaches redistribution conditions
   that Apache-2.0 does not. Checked against `OpenCvSharp5.runtime.win` 5.1.0.20261220.
+- **On Linux the codec is not a separate file.** The runtime package's own README states that the full
+  `OpenCvSharp5.official.runtime.linux-x64` package links FFmpeg (LGPL-2.1) and Tesseract statically
+  into the native library, so the build targets below cannot remove it; the `.slim` package leaves
+  `videoio` out. This is read from that README, not checked by unpacking the Linux package.
 
 Only `CvInspect.Imaging`'s `VideoCaptureCam` (video-file playback) reaches for that codec.
 Nothing else here touches `videoio`, and it is demand-loaded, so a build that drops the codec
