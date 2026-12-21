@@ -130,7 +130,11 @@ extension will call you instead. There are two such things:
 `CamFrame` is a GC-owned `byte[]` holder — **there is no lifetime contract**: keep it,
 queue it, or post it to a UI dispatcher as-is. `AsMat()` wraps the pixel buffer without
 copying (disposing the view only unpins; the pixels stay valid), so running CvInspect
-tools costs no conversion. Sources materialize one buffer per frame; frames already have
+tools costs no conversion. It requires `Pixels` to hold `Height × Stride` bytes — padding after the
+last row included — and `Stride` to fit a row; otherwise it throws `ArgumentException` (parameter
+`frame`) instead of silently falling back to a copy that would no longer share writes with the frame.
+The built-in sources always publish full buffers (the GigE converter pads a buffer that is short only
+by the last row's padding). Sources materialize one buffer per frame; frames already have
 `CamOpt.Flip` / `Rotation` applied.
 
 `Crop(x, y, width, height)` returns a new frame for a region — a copy with a tight stride that keeps
@@ -194,8 +198,9 @@ Proprietary SDK assemblies stay out of this package by design.
 
 ## Targets
 
-`netstandard2.1` and `net8.0`. Depends on `CvInspect` (managed `OpenCvSharp4` flows
-transitively); **the native OpenCV runtime is chosen by the consuming application** —
+`net8.0`. Depends on `CvInspect` (managed `OpenCvSharp5` flows
+transitively); **the native OpenCV runtime is chosen by the consuming application**, at the same
+version as the managed binding (check with `CvNative.Probe()`) —
 `VideoCaptureCam` additionally needs the `videoio` backend for your source type
 (the Windows runtime bundles it).
 

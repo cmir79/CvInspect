@@ -54,8 +54,8 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
 - **Acquisition without vendor SDKs.** `CamFrame` is a GC-owned buffer with no lifetime contract,
   GigE cameras are driven by a managed protocol implementation (no drivers, no vendor DLLs), and
   virtual/video sources make offline work identical to live work.
-- **Small surface.** The core depends on the managed `OpenCvSharp4` assembly only, targets
-  `netstandard2.1` for Unity and Mono, and never uses reflection-based serialization.
+- **Small surface.** The core depends on the managed `OpenCvSharp5` assembly only, targets
+  `net8.0`, and never uses reflection-based serialization.
 
 ## Tools
 
@@ -124,21 +124,52 @@ proprietary DLLs). The five packages share one version number; upgrade them as a
 dotnet add package CvInspect
 ```
 
-The `net8.0` asset depends only on the managed `OpenCvSharp4` assembly; the
-`netstandard2.1` asset additionally depends on `System.Text.Json` (serialization
-attributes and translation-file parsing), which matters if you import DLLs into Unity
-by hand. **Pick a native runtime yourself** — for example one of:
+The package depends only on the managed `OpenCvSharp5` assembly (5.1.0.20261220).
+**Pick a native runtime yourself, at the same version** — for example one of:
 
 ```
-dotnet add package OpenCvSharp4.runtime.win
-dotnet add package OpenCvSharp4.runtime.ubuntu.20.04-x64
+dotnet add package OpenCvSharp5.runtime.win --version 5.1.0.20261220
+dotnet add package OpenCvSharp5.official.runtime.linux-x64 --version 5.1.0.20261220
 ```
 
-The Windows `OpenCvSharp4.Windows` meta-package also works. Either way, the Windows native
-runtime ships an `opencv_videoio_ffmpeg` codec that is LGPL-2.1 — the meta-package pulls in
-`OpenCvSharp4.runtime.win`, so picking the runtime package directly carries the same codec.
+**The managed binding and the native runtime must be the same release.** A mismatched pair can
+answer a version query normally and then fail on the next call — an exception, or an access
+violation that ends the process. Check the pair once at startup, before any other OpenCV call:
+
+```csharp
+var cv = CvNative.Probe();   // calls Cv2.GetVersionString() once; never throws
+if (!cv.IsPaired)
+{
+    // e.g. log and refuse to start the inspection: do not call OpenCV any further.
+    Console.Error.WriteLine(
+        $"OpenCV mismatch: binding {cv.ManagedVersion} expects {cv.ExpectedOpenCv}, " +
+        $"native answered {cv.NativeOpenCv ?? "nothing"} from {cv.LoadedPath ?? "?"} ({cv.Error?.GetType().Name})");
+}
+```
+
+`Probe` compares the first three version numbers only, so it cannot tell two OpenCvSharp builds of
+the same OpenCV release apart; ship the native file together with the managed DLL (or compare file
+hashes) if that matters. What to do on a mismatch is the application's decision.
+
+The Windows `OpenCvSharp5.Windows` meta-package also works, but besides the runtime it pulls in
+`OpenCvSharp5.GdipExtensions` (and `OpenCvSharp5.WpfExtensions` for `net8.0-windows` projects).
+Either way, the Windows native runtime ships an `opencv_videoio_ffmpeg` codec
+(`opencv_videoio_ffmpeg510_64.dll`) that is LGPL-2.1 — the meta-package pulls in
+`OpenCvSharp5.runtime.win`, so picking the runtime package directly carries the same codec.
 Choosing the runtime is deliberately left to you; see
 [THIRD-PARTY-NOTICES.md](https://github.com/cmir79/CvInspect/blob/main/THIRD-PARTY-NOTICES.md).
+
+**Upgrading from 0.36 or earlier (OpenCvSharp4).** Replace your `OpenCvSharp4.runtime.*` reference with the
+`OpenCvSharp5.runtime.*` package of the same version as above, and target `net8.0` or later —
+`netstandard2.1` (Unity, Mono) is no longer built, because the binding ships `net8.0` assets only.
+`Mat.FromPixelData` is obsolete in the binding (warning OCVS005): use `Mat.WrapPixelData` to share
+the array without copying, or `Mat.CopyFromPixelData` for an independent copy. `CamFrame.AsMat()`
+now throws `ArgumentException` (parameter `frame`) when `Stride` is narrower than a row or
+`Pixels` is shorter than `Height × Stride` — it never falls back to a copy, because a copy would
+silently stop writes through the `Mat` from reaching the frame. Interpolated outputs
+(`WarpAffine`, `WarpPolar`) are not byte-identical between the two OpenCV releases (the test suite's
+drift canary pins them; the size of the difference is not characterized here) — re-check
+tolerances that were tuned against exact values.
 
 **If you do not want that codec in your output**, drop it during the build. Only
 `CvInspect.Imaging`'s `VideoCaptureCam` (video-file playback) needs it, and `videoio` is
@@ -170,21 +201,24 @@ file in the other:
 </Project>
 ```
 
-Measured on this repository's own samples: `samples/CvInspect.GevProbe`'s publish output drops
-from 95 MB to 68 MB and `bin\` no longer carries the codec; the demo's self-contained single-file
-exe extracts only `OpenCvSharpExtern.dll` (verified with `DOTNET_BUNDLE_EXTRACT_BASE_DIR`). The
+Measured on this repository's own samples with `OpenCvSharp5.runtime.win` 5.1.0.20261220: the
+codec file is 41 MB of `samples/CvInspect.GevProbe`'s 129 MB publish output, and the demos' `bin\`
+(which carry these two targets) holds `OpenCvSharpExtern.dll` without it. With the earlier
+OpenCvSharp4 runtime the demo's self-contained single-file exe extracted only
+`OpenCvSharpExtern.dll` (verified with `DOTNET_BUNDLE_EXTRACT_BASE_DIR`; not re-run on 5.1). The
 bundled `deps.json` still names the codec as a package asset, so a byte search of the exe finds the
 file name — that is the manifest, not the file.
 
 ## Targets
 
-`netstandard2.1` and `net8.0`. The `netstandard2.1` asset covers Unity (2021+) and Mono.
-The library itself never uses reflection-based JSON serialization (translation files are read
-with `JsonDocument`), so it is IL2CPP/AOT friendly.
+`net8.0` (consumable from any later .NET). Up to 0.36 the platform-neutral packages also built
+`netstandard2.1` for Unity and Mono; the OpenCvSharp5 binding ships `net8.0` assets only, so that
+target is gone. The library itself never uses reflection-based JSON serialization (translation
+files are read with `JsonDocument`).
 
 | Package | Targets |
 |---|---|
-| `CvInspect`, `CvInspect.Imaging`, `CvInspect.Imaging.Gev` | `netstandard2.1`, `net8.0` |
+| `CvInspect`, `CvInspect.Imaging`, `CvInspect.Imaging.Gev` | `net8.0` |
 | `CvInspect.Wpf` | `net8.0-windows` |
 | `CvInspect.Avalonia` | `net8.0` (Avalonia 12 has no `netstandard` build), Avalonia 12.1.4 or later |
 
@@ -283,7 +317,7 @@ Tool option POCOs (`Cv*Opt`) are annotated for `System.Text.Json`: delegate-type
 properties (train hooks, shape-sync callbacks) and volatile runtime values are marked
 `[JsonIgnore]`, and option enums carry `JsonStringEnumConverter` so they serialize as
 identifier strings — saved recipes survive enum evolution, and old integer-valued files
-still deserialize. If you persist them with another serializer (e.g. Json.NET in Unity),
+still deserialize. If you persist them with another serializer (e.g. Json.NET),
 configure it to skip delegate-typed members.
 
 **Recipes saved before 0.27.** Cropping used to live in `CvImageProcessOpt` and moved to its own
@@ -349,7 +383,7 @@ a separate project from the v2 suites.
 On platforms other than Windows run the core and Avalonia suites by project:
 `dotnet test tests/CvInspect.Tests` and `dotnet test tests/CvInspect.Avalonia.Tests`. CI runs the
 core suite and the Avalonia headless suite on both Windows and Linux (the Linux leg uses
-`OpenCvSharp4.official.runtime.linux-x64`), and the WPF suite on Windows.
+`OpenCvSharp5.official.runtime.linux-x64`), and the WPF suite on Windows.
 
 ## Limits
 

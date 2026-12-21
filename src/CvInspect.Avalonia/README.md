@@ -31,14 +31,15 @@ dotnet add package CvInspect.Avalonia
 ```
 
 This package references only `Avalonia` itself (12.1.4 or later) and the managed CvInspect assemblies
-(`CvInspect` → `OpenCvSharp4`). **The application picks the rest:**
+(`CvInspect` → `OpenCvSharp5`). **The application picks the rest:**
 
 - the platform and renderer, e.g. `Avalonia.Desktop` (which brings Skia and the text shaper);
 - a theme, e.g. `Avalonia.Themes.Fluent` — the controls use standard Avalonia controls (buttons,
   menus, text boxes, scroll viewers) and do not ship or force a theme, so **with no theme loaded
   those parts have no template and are not drawn**;
 - fonts, if wanted — `.WithInterFont()` in the Quick start below comes from `Avalonia.Fonts.Inter`;
-- a native OpenCV runtime, e.g. `OpenCvSharp4.runtime.win` or `OpenCvSharp4.official.runtime.linux-x64`.
+- a native OpenCV runtime of the same version as the managed binding (5.1.0.20261220), e.g. `OpenCvSharp5.runtime.win` or
+  `OpenCvSharp5.official.runtime.linux-x64` — check the pair at startup with `CvNative.Probe()` (see the root README).
 
 **Keep every `Avalonia.*` package on the same version.** Referencing a lower `Avalonia` directly stops
 the restore (NU1605), but an `Avalonia.Desktop` of a lower version mixes versions without any warning.

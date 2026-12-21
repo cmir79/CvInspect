@@ -24,12 +24,14 @@ machine-vision toolkit, based on [OpenCvSharp](https://github.com/shimat/opencvs
 dotnet add package CvInspect.Wpf
 ```
 
-This package references only the managed assemblies (`CvInspect` → `OpenCvSharp4`). **Pick a native
-OpenCV runtime yourself** in the application project, e.g.:
+This package references only the managed assemblies (`CvInspect` → `OpenCvSharp5`). **Pick a native
+OpenCV runtime yourself** in the application project, at the same version as the managed binding, e.g.:
 
 ```
-dotnet add package OpenCvSharp4.runtime.win
+dotnet add package OpenCvSharp5.runtime.win --version 5.1.0.20261220
 ```
+
+Check the pair at startup with `CvNative.Probe()` before any other OpenCV call (see the root README).
 
 ## Quick start
 

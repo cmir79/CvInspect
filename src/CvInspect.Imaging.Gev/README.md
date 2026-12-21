@@ -175,7 +175,7 @@ it when it happens rather than when something else trips over it.
 
 ## Targets
 
-`netstandard2.1` and `net8.0`. Depends on `CvInspect.Imaging` and on the GigE protocol library;
+`net8.0`. Depends on `CvInspect.Imaging` and on the GigE protocol library;
 neither pulls in a native OpenCV runtime — the consuming application still chooses that.
 
 ## Versions
