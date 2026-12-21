@@ -52,7 +52,7 @@ public class CvDispCtrlGraphicsTests
     private static ViOverlay RectAndHud(double cx = 200, double cy = 200)
     {
         var o = new ViOverlay();
-        o.Add(new ViOverlayRect { CenterX = cx, CenterY = cy, Width = 160, Height = 100, Color = ViOverlayColor.Red });
+        o.Add(new ViOverlayRect { CenterX = cx, CenterY = cy, Width = 160, Height = 100, Color = ViColor.Red });
         o.AddSummary(false, "PatternFind", "score 0.41");
         return o;
     }
@@ -214,7 +214,7 @@ public class CvDispCtrlGraphicsTests
         const int w = 640, h = 480;   // k = 1 — 기준 화면보다 작다
         var frame = Gradient(w, h);
         var overlay = new ViOverlay();
-        overlay.Add(new ViOverlayRect { CenterX = 320, CenterY = 240, Width = 200, Height = 100, Color = ViOverlayColor.Red });
+        overlay.Add(new ViOverlayRect { CenterX = 320, CenterY = 240, Width = 200, Height = 100, Color = ViColor.Red });
         var ctrl = new CvDispCtrl { IsToolbarVisible = false, Frame = frame, Overlay = overlay, Shapes = OneShape() };
         Shoot(ctrl, Box, Box);   // 화면 배율(맞춤)과 무관해야 한다 — 400 칸에 맞춘 화면이지만 내보내기는 원본 크기다
 
@@ -257,7 +257,7 @@ public class CvDispCtrlGraphicsTests
         // 1채널 프레임도 3채널로 — 그래픽 색을 담아야 한다. 회색은 세 채널 모두 원본 값.
         var gray = GrayFrame(300, 200);
         var small = new ViOverlay();
-        small.Add(new ViOverlayRect { CenterX = 150, CenterY = 100, Width = 100, Height = 60, Color = ViOverlayColor.Red });
+        small.Add(new ViOverlayRect { CenterX = 150, CenterY = 100, Width = 100, Height = 60, Color = ViColor.Red });
         var g = new CvDispCtrl { IsToolbarVisible = false, Frame = gray, Overlay = small };
         using var gm = g.RenderWithOverlay()!;
         var gp = Bytes(gm);
@@ -299,7 +299,7 @@ public class CvDispCtrlGraphicsTests
         const int w = 2448, h = 2048;
         var frame = Gradient(w, h);
         var overlay = new ViOverlay();
-        overlay.Add(new ViOverlayRect { CenterX = 1224, CenterY = 1024, Width = 800, Height = 400, Color = ViOverlayColor.Red });
+        overlay.Add(new ViOverlayRect { CenterX = 1224, CenterY = 1024, Width = 800, Height = 400, Color = ViColor.Red });
         var ctrl = new CvDispCtrl { IsToolbarVisible = false, Frame = frame, Overlay = overlay };
         using var mat = ctrl.RenderWithOverlay()!;
         Check(mat.Cols == w && mat.Rows == h, $"the export is native size ({mat.Cols}x{mat.Rows})");
@@ -327,7 +327,7 @@ public class CvDispCtrlGraphicsTests
             }
         var frame = new CamFrame(px, w, h, w * 4, CamPixelFormat.Bgra32);
         var overlay = new ViOverlay();
-        overlay.Add(new ViOverlayRect { CenterX = 100, CenterY = 75, Width = 80, Height = 60, Color = ViOverlayColor.Red });
+        overlay.Add(new ViOverlayRect { CenterX = 100, CenterY = 75, Width = 80, Height = 60, Color = ViColor.Red });
         var ctrl = new CvDispCtrl { IsToolbarVisible = false, Frame = frame, Overlay = overlay };
         Check(translucent > w * h / 2, $"premise: most pixels have alpha 0 or 128 ({translucent})");
 
@@ -449,8 +449,8 @@ public class CvDispCtrlGraphicsTests
         {
             double f = w / 640.0;
             var o = new ViOverlay();
-            o.Add(new ViOverlaySeg { X1 = 40 * f, Y1 = 400 * f, X2 = 600 * f, Y2 = 400 * f, Color = ViOverlayColor.Red, StrokeScale = 4 });
-            o.Add(new ViOverlayLabel { Text = "OK 12.3", X = 40 * f, Y = 60 * f, FontSize = 14, Align = ViOverlayAlign.TopLeft, Color = ViOverlayColor.Red, HasBackground = false });
+            o.Add(new ViOverlaySeg { X1 = 40 * f, Y1 = 400 * f, X2 = 600 * f, Y2 = 400 * f, Color = ViColor.Red, StrokeScale = 4 });
+            o.Add(new ViOverlayLabel { Text = "OK 12.3", X = 40 * f, Y = 60 * f, FontSize = 14, Align = ViOverlayAlign.TopLeft, Color = ViColor.Red, HasBackground = false });
             var ctrl = new CvDispCtrl { IsToolbarVisible = false, Frame = GrayFrame(w, h), Overlay = o };
             var m = ctrl.RenderWithOverlay()!;
             var p = Bytes(m);
@@ -507,7 +507,7 @@ public class CvDispCtrlGraphicsTests
         return o;
     }
 
-    private static ViOverlayRect RedRect(double fill) => new() { CenterX = 200, CenterY = 200, Width = 160, Height = 100, Color = ViOverlayColor.Red, FillOpacity = fill };
+    private static ViOverlayRect RedRect(double fill) => new() { CenterX = 200, CenterY = 200, Width = 160, Height = 100, Color = ViColor.Red, FillOpacity = fill };
 
     [AvaloniaFact]
     public void AFilledRectBlendsInsideAndKeepsItsOutline()
@@ -552,7 +552,7 @@ public class CvDispCtrlGraphicsTests
     {
         Points = Enumerable.Range(0, 5).Select(k => (X: 200 + 120 * Math.Cos((-90 + 144 * k) * Math.PI / 180), Y: 200 + 120 * Math.Sin((-90 + 144 * k) * Math.PI / 180))).ToArray(),
         IsClosed = true,
-        Color = ViOverlayColor.Red,
+        Color = ViColor.Red,
         FillOpacity = fill,
     };
 
@@ -575,7 +575,7 @@ public class CvDispCtrlGraphicsTests
     [AvaloniaFact]
     public void ZeroOpacityDrawsExactlyAsWithoutAFill()
     {
-        var none = Render(Bare(One(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 160, Height = 100, Color = ViOverlayColor.Red })), Box, Box);
+        var none = Render(Bare(One(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 160, Height = 100, Color = ViColor.Red })), Box, Box);
         foreach (var v in new[] { 0.0, -1.0, double.NaN, 0.001 })
             Check(Diff(Render(Bare(One(RedRect(v))), Box, Box), none) == 0,
                 $"FillOpacity {v} resolves to alpha 0 and draws byte-identical to a rect without FillOpacity (0.35 picture)");
@@ -586,7 +586,7 @@ public class CvDispCtrlGraphicsTests
     public void AnOpenPolyIgnoresFillOpacity()
     {
         (double X, double Y)[] pts = [(120, 120), (280, 140), (260, 280), (140, 260)];
-        ViOverlayPoly Poly(bool closed, double fill) => new() { Points = pts, IsClosed = closed, Color = ViOverlayColor.Cyan, FillOpacity = fill };
+        ViOverlayPoly Poly(bool closed, double fill) => new() { Points = pts, IsClosed = closed, Color = ViColor.Cyan, FillOpacity = fill };
         Check(Diff(Render(Bare(One(Poly(false, 0.9))), Box, Box), Render(Bare(One(Poly(false, 0))), Box, Box)) == 0,
             "an open polyline has no inside: FillOpacity draws nothing (documented)");
         Check(Diff(Render(Bare(One(Poly(true, 0.9))), Box, Box), Render(Bare(One(Poly(true, 0))), Box, Box)) > 0,
@@ -606,7 +606,7 @@ public class CvDispCtrlGraphicsTests
 
         // 자르기 — 200×400 을 400 칸에 맞추면 이미지는 가운데 약 x 103~297. 이미지 오른쪽 가장자리(x=200)에 중심을 둔 120 폭 사각은 절반이
         // 오른쪽 여백(x≈297~355)에 걸친다. 여백 x ≥ 310 만 센다(테두리 오른변 x≈355 는 채움 비교에서 양쪽에 같이 있어 빠진다).
-        ViOverlay Edge(double fill) => One(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 120, Height = 120, Color = ViOverlayColor.Red, FillOpacity = fill });
+        ViOverlay Edge(double fill) => One(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 120, Height = 120, Color = ViColor.Red, FillOpacity = fill });
         CvDispCtrl Narrow(ViOverlay? o, bool clip) => new() { IsToolbarVisible = false, IsStatusBarVisible = false, Frame = GrayFrame(200, Box), Overlay = o, ClipOverlayToImage = clip };
         int MarginDiff(byte[] a, byte[] b)
         {
@@ -631,7 +631,7 @@ public class CvDispCtrlGraphicsTests
     {
         const int w = 640, h = 480;
         var o = new ViOverlay();
-        o.Add(new ViOverlayRect { CenterX = 320, CenterY = 240, Width = 200, Height = 100, Color = ViOverlayColor.Red, FillOpacity = 0.5 });
+        o.Add(new ViOverlayRect { CenterX = 320, CenterY = 240, Width = 200, Height = 100, Color = ViColor.Red, FillOpacity = 0.5 });
         var ctrl = new CvDispCtrl { IsToolbarVisible = false, Frame = GrayFrame(w, h), Overlay = o };
         using var mat = ctrl.RenderWithOverlay()!;
         var px = Bytes(mat);

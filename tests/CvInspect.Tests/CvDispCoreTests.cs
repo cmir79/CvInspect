@@ -379,7 +379,7 @@ public class CvDispCoreTests
         Check(CvDispTheme.HintPaint(200, 1, 2, 3, 2.0).A == 200 && CvDispTheme.HintPaint(200, 1, 2, 3, -1).A == 0,
             "opacity is clamped to [0, 1] before multiplying — out-of-range opacity cannot wrap the byte");
         var p = CvDispTheme.HintPaint(255, 1, 2, 3, 1);
-        Check(p.R == 1 && p.G == 2 && p.B == 3 && p.Named is null, "colour channels pass through as ARGB");
+        Check(p == ViPaint.Argb(255, 1, 2, 3), "colour channels pass through as ARGB");
     }
 
     // ───────────── 메뉴 ─────────────

@@ -168,8 +168,8 @@ public static class DemoRecipeRunner
                         pose = found;
                         pat = opt;
                         mapP = map;
-                        g.Add(new ViOverlayRect { CenterX = found.FoundX, CenterY = found.FoundY, Width = m.Templ.W, Height = m.Templ.H, AngleDeg = found.ThetaDeg, Color = ViOverlayColor.Cyan });
-                        g.Add(new ViOverlayLabel { Text = $"{m.Score:F2}  {found.ThetaDeg:+0.0;-0.0}°", X = found.FoundX, Y = found.FoundY - m.Templ.H / 2.0 - 4, FontSize = 12f, Align = ViOverlayAlign.BottomCenter, Color = ViOverlayColor.Cyan });
+                        g.Add(new ViOverlayRect { CenterX = found.FoundX, CenterY = found.FoundY, Width = m.Templ.W, Height = m.Templ.H, AngleDeg = found.ThetaDeg, Color = ViColor.Cyan });
+                        g.Add(new ViOverlayLabel { Text = $"{m.Score:F2}  {found.ThetaDeg:+0.0;-0.0}°", X = found.FoundX, Y = found.FoundY - m.Templ.H / 2.0 - 4, FontSize = 12f, Align = ViOverlayAlign.BottomCenter, Color = ViColor.Cyan });
                         ok = true;
                         summary = $"score {m.Score:F2}  angle {found.ThetaDeg,6:F2}°  at ({found.FoundX:F1}, {found.FoundY:F1})";
                     }
@@ -185,12 +185,12 @@ public static class DemoRecipeRunner
                     var opt = (CvFindLineOpt)tool.Opt;
                     var (sx, sy) = F(opt.StartX, opt.StartY);
                     var (ex, ey) = F(opt.EndX, opt.EndY);
-                    if (pose is not null) g.Add(new ViOverlaySeg { X1 = sx, Y1 = sy, X2 = ex, Y2 = ey, IsDashed = true, Color = ViOverlayColor.Cyan });
+                    if (pose is not null) g.Add(new ViOverlaySeg { X1 = sx, Y1 = sy, X2 = ex, Y2 = ey, IsDashed = true, Color = ViColor.Cyan });
                     var line = CvLineFinder.FindWithRefit(stage, sx, sy, ex, ey, opt);
                     if (line is { } l)
                     {
-                        g.Add(new ViOverlaySeg { X1 = l.StartX, Y1 = l.StartY, X2 = l.EndX, Y2 = l.EndY, HasEndArrow = true, Color = ViOverlayColor.Green });
-                        ViDraw.AddFullLine(g, (l.StartX + l.EndX) / 2, (l.StartY + l.EndY) / 2, l.AngleDeg, stage.Width, stage.Height, ViOverlayColor.Teal);
+                        g.Add(new ViOverlaySeg { X1 = l.StartX, Y1 = l.StartY, X2 = l.EndX, Y2 = l.EndY, HasEndArrow = true, Color = ViColor.Green });
+                        ViDraw.AddFullLine(g, (l.StartX + l.EndX) / 2, (l.StartY + l.EndY) / 2, l.AngleDeg, stage.Width, stage.Height, ViColor.Teal);
                         ok = true;
                         summary = $"angle {l.AngleDeg,6:F2}°  rms {l.RmsPx:F2} px  pts {l.PointCount}";
                     }
@@ -214,9 +214,9 @@ public static class DemoRecipeRunner
                             var a = i * Math.PI * 2 / 48;
                             pts.Add((c.CenterX + c.Radius * Math.Cos(a), c.CenterY + c.Radius * Math.Sin(a)));
                         }
-                        g.Add(new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViOverlayColor.Green });
-                        g.Add(new ViOverlaySeg { X1 = c.CenterX - 6, Y1 = c.CenterY, X2 = c.CenterX + 6, Y2 = c.CenterY, Color = ViOverlayColor.Green });
-                        g.Add(new ViOverlaySeg { X1 = c.CenterX, Y1 = c.CenterY - 6, X2 = c.CenterX, Y2 = c.CenterY + 6, Color = ViOverlayColor.Green });
+                        g.Add(new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViColor.Green });
+                        g.Add(new ViOverlaySeg { X1 = c.CenterX - 6, Y1 = c.CenterY, X2 = c.CenterX + 6, Y2 = c.CenterY, Color = ViColor.Green });
+                        g.Add(new ViOverlaySeg { X1 = c.CenterX, Y1 = c.CenterY - 6, X2 = c.CenterX, Y2 = c.CenterY + 6, Color = ViColor.Green });
                         ok = true;
                         summary = $"center ({c.CenterX:F1}, {c.CenterY:F1})  r {c.Radius:F1} px  rms {c.RmsPx:F2} px";
                     }
@@ -232,15 +232,15 @@ public static class DemoRecipeRunner
                     var opt = (CvBlobOpt)tool.Opt;
                     var moved = MovedBlobOpt(opt, pose, pat, F);
                     if (pose is not null && moved.UseSearchRegion)
-                        g.Add(new ViOverlayRect { CenterX = moved.SearchX + moved.SearchW / 2, CenterY = moved.SearchY + moved.SearchH / 2, Width = moved.SearchW, Height = moved.SearchH, IsDashed = true, Color = ViOverlayColor.Cyan });
+                        g.Add(new ViOverlayRect { CenterX = moved.SearchX + moved.SearchW / 2, CenterY = moved.SearchY + moved.SearchH / 2, Width = moved.SearchW, Height = moved.SearchH, IsDashed = true, Color = ViColor.Cyan });
                     var blobs = CvBlobFinder.FindAll(stage, moved, withContours: true);
                     for (var i = 0; i < blobs.Hits.Count; i++)
                     {
                         var b = blobs.Hits[i];
-                        if (i < blobs.Contours.Count) g.Add(new ViOverlayPoly { Points = blobs.Contours[i], IsClosed = true, Color = ViOverlayColor.Orange });
-                        g.Add(new ViOverlaySeg { X1 = b.X - 5, Y1 = b.Y - 5, X2 = b.X + 5, Y2 = b.Y + 5, Color = ViOverlayColor.Orange });
-                        g.Add(new ViOverlaySeg { X1 = b.X - 5, Y1 = b.Y + 5, X2 = b.X + 5, Y2 = b.Y - 5, Color = ViOverlayColor.Orange });
-                        g.Add(new ViOverlayLabel { Text = $"A {b.Area:F0}", X = b.X, Y = b.Y + 12, FontSize = 12f, Color = ViOverlayColor.Orange });
+                        if (i < blobs.Contours.Count) g.Add(new ViOverlayPoly { Points = blobs.Contours[i], IsClosed = true, Color = ViColor.Orange });
+                        g.Add(new ViOverlaySeg { X1 = b.X - 5, Y1 = b.Y - 5, X2 = b.X + 5, Y2 = b.Y + 5, Color = ViColor.Orange });
+                        g.Add(new ViOverlaySeg { X1 = b.X - 5, Y1 = b.Y + 5, X2 = b.X + 5, Y2 = b.Y - 5, Color = ViColor.Orange });
+                        g.Add(new ViOverlayLabel { Text = $"A {b.Area:F0}", X = b.X, Y = b.Y + 12, FontSize = 12f, Color = ViColor.Orange });
                     }
                     ok = blobs.Hits.Count > 0;
                     summary = ok ? $"n {blobs.Hits.Count}  area {blobs.TotalArea:F0} px²  threshold {blobs.ThresholdUsed:F0}" : "none";

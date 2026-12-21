@@ -83,7 +83,8 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
   save-with-graphics and `RenderWithOverlay` all draw it by this rule — follow it to get the same picture
   from your own renderer:
   - NaN and negative values mean 0, values above 1 mean 1; alpha = `Math.Round(v * 255, MidpointRounding.AwayFromZero)`.
-    An alpha of 0 draws no fill (the picture is the same as without the property).
+    An alpha of 0 draws no fill (the picture is the same as without the property). The painted alpha is that
+    alpha multiplied by the colour's own: `(Color.A * alpha + 127) / 255` in integers (an opaque colour keeps it as is).
   - The fill is drawn first, then the outline, which is exactly as without a fill (same colour, width and dash).
   - The fill area is the outline's centre path: the four corners of the rect with its rotation applied, or the
     polygon's points closed back to the first. It is neither grown nor shrunk by the line width.
@@ -91,6 +92,23 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
   - Only closed polygons fill: an open polyline (`IsClosed = false`) or one with fewer than 3 points ignores the value.
   - Fills are blended source-over in list order, so overlapping fills get darker where they overlap.
   - There is no fill-only mode; the outline is always drawn. `CropTo` and the copy constructors carry the value.
+
+  Overlay and edit-shape colours are `ViColor` values (ARGB, since 0.37). Renderers draw A, R, G, B as given;
+  there is no name-to-colour table on the display side.
+  - Seven static colours keep the names of the former enum — `Green`, `Red`, `Cyan`, `Orange`, `Yellow`, `White`,
+    `Teal` — with the standard named-colour values the display controls drew for them before, so existing pictures do not change.
+  - `FromRgb`, `FromArgb` and `WithAlpha` (e.g. `ViColor.Red.WithAlpha(128)` for a translucent line or label).
+  - `ViColor.Parse`, `TryParse` and `ParseOr` read the 141 standard colour names shared by WPF, Avalonia and
+    System.Drawing (case-insensitive), `#RRGGBB` and `#AARRGGBB`. `ToString` writes `#AARRGGBB`; System.Text.Json,
+    Json.NET and the `TypeConverter` read and write that string. Use `ParseOr` where an overlay is built during an
+    inspection run, so a bad colour string cannot throw there.
+
+  Migrating from `ViOverlayColor`:
+  - Rename the type: `ViOverlayColor.Red` becomes `ViColor.Red`, `ViOverlayColor?` becomes `ViColor?`.
+  - `default(ViColor)` is transparent (the enum's default was `Green`). Overlay items still default to `Green`
+    and edit shapes to `Yellow`, but your own fields that hold a colour need an explicit initial value.
+  - Eight-digit hex is alpha first, `#AARRGGBB` (the WPF, Avalonia and GDI order), the reverse of CSS `#RRGGBBAA`.
+  - Colour names stored as strings by a string enum converter still read, since the seven names are standard names.
 
 Companion packages keep this core platform-neutral: **CvInspect.Wpf** (WPF display control,
 shape dragging, property editor), **CvInspect.Avalonia** (the same display control and property

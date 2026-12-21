@@ -521,9 +521,9 @@ public class CvDispCtrlRenderTests
             var o = new ViOverlay();
             o.Add(kind switch
             {
-                "seg" => new ViOverlaySeg { X1 = 100 * k, Y1 = 120 * k, X2 = 300 * k, Y2 = 120 * k, Color = ViOverlayColor.Red, StrokeScale = scale },
-                "rect" => new ViOverlayRect { CenterX = 200 * k, CenterY = 200 * k, Width = 200 * k, Height = 160 * k, Color = ViOverlayColor.Red, StrokeScale = scale },
-                _ => new ViOverlayPoly { Points = [(100 * k, 120 * k), (300 * k, 120 * k)], IsClosed = false, Color = ViOverlayColor.Red, StrokeScale = scale },
+                "seg" => new ViOverlaySeg { X1 = 100 * k, Y1 = 120 * k, X2 = 300 * k, Y2 = 120 * k, Color = ViColor.Red, StrokeScale = scale },
+                "rect" => new ViOverlayRect { CenterX = 200 * k, CenterY = 200 * k, Width = 200 * k, Height = 160 * k, Color = ViColor.Red, StrokeScale = scale },
+                _ => new ViOverlayPoly { Points = [(100 * k, 120 * k), (300 * k, 120 * k)], IsClosed = false, Color = ViColor.Red, StrokeScale = scale },
             });
             return o;
         }
@@ -562,7 +562,7 @@ public class CvDispCtrlRenderTests
         (int X0, int Y0, int X1, int Y1) SegBox(double x1, double x2, bool arrow, double scale)
         {
             var o = new ViOverlay();
-            o.Add(new ViOverlaySeg { X1 = x1, Y1 = 120, X2 = x2, Y2 = 120, HasEndArrow = arrow, Color = ViOverlayColor.Red, StrokeScale = scale });
+            o.Add(new ViOverlaySeg { X1 = x1, Y1 = 120, X2 = x2, Y2 = 120, HasEndArrow = arrow, Color = ViColor.Red, StrokeScale = scale });
             return ChangedBox(Render(ClipCtrl(f400, false, o), ClipBox, ClipBox), bare400);
         }
         int ArrowHeight(double scale) { var b = SegBox(100, 300, true, scale); return b.Y1 - b.Y0 + 1; }
@@ -579,7 +579,7 @@ public class CvDispCtrlRenderTests
 
         // 굵게 한 사각의 바깥 모서리가 채워진다 — 변마다 따로 그리면 끝이 평평해 모서리 바깥 칸이 비었다(배수 3 에서 3×3).
         var boxOverlay = new ViOverlay();
-        boxOverlay.Add(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 200, Height = 160, Color = ViOverlayColor.Red, StrokeScale = 3 });
+        boxOverlay.Add(new ViOverlayRect { CenterX = 200, CenterY = 200, Width = 200, Height = 160, Color = ViColor.Red, StrokeScale = 3 });
         var boxPx = Render(ClipCtrl(f400, false, boxOverlay), ClipBox, ClipBox);
         var outer = ChangedBox(boxPx, bare400);
         foreach (var (cx, cy) in new[] { (outer.X0 + 1, outer.Y0 + 1), (outer.X1 - 1, outer.Y0 + 1), (outer.X1 - 1, outer.Y1 - 1), (outer.X0 + 1, outer.Y1 - 1) })
@@ -722,7 +722,7 @@ public class CvDispCtrlRenderTests
             return n;
         }
         var bare = Render(new CvDispCtrl { IsToolbarVisible = false, Frame = GrayFrame(400, 400) }, ClipBox, ClipBox);
-        var big = new CvEditRect { Color = ViOverlayColor.Red };
+        var big = new CvEditRect { Color = ViColor.Red };
         big.Set(20, 20, 360, 360);
         var (ctrl, s) = EditCtrl(big);
         var px = Render(ctrl, ClipBox, ClipBox);
@@ -758,8 +758,8 @@ public class CvDispCtrlRenderTests
             var overlay = new ViOverlay();
             overlay.Add(new ViOverlayLabel
             {
-                Text = "OK 12.3\nA 45", X = 60, Y = 80, FontSize = 14, Align = ViOverlayAlign.TopLeft, Color = ViOverlayColor.Green,
-                LineColors = lineColors ? new ViOverlayColor?[] { ViOverlayColor.Red, null } : null, HasBackground = background,
+                Text = "OK 12.3\nA 45", X = 60, Y = 80, FontSize = 14, Align = ViOverlayAlign.TopLeft, Color = ViColor.Green,
+                LineColors = lineColors ? new ViColor?[] { ViColor.Red, null } : null, HasBackground = background,
             });
             var one = ChangedBox(Render(ScaleCtrl(frame, overlay, 1.0), ClipBox, ClipBox), bare);
             var big = ChangedBox(Render(ScaleCtrl(frame, overlay, 1.5), ClipBox, ClipBox), bare);
@@ -838,7 +838,7 @@ public class CvDispCtrlRenderTests
         foreach (var (scale, size) in new[] { (5000.0, 20f), (1e-300, 20f), (1.0, 0f) })
         {
             var extreme = new ViOverlay();
-            extreme.Add(new ViOverlayLabel { Text = "x\ny", X = 60, Y = 80, FontSize = size, LineColors = new ViOverlayColor?[] { null, ViOverlayColor.Red } });
+            extreme.Add(new ViOverlayLabel { Text = "x\ny", X = 60, Y = 80, FontSize = size, LineColors = new ViColor?[] { null, ViColor.Red } });
             extreme.Add(new ViOverlayLabel { Text = "x", X = 60, Y = 200, FontSize = size });
             Exception? err = null;
             try { Render(ScaleCtrl(frame, extreme, scale), ClipBox, ClipBox); } catch (Exception ex) { err = ex; }

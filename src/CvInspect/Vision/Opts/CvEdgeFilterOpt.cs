@@ -54,7 +54,7 @@ public sealed class CvEdgeFilterOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         if (!UseRegion) return null;
-        var rect = new CvEditRect { Color = ViOverlayColor.Yellow, Label = "Region", IsRotatable = true };
+        var rect = new CvEditRect { Color = ViColor.Yellow, Label = "Region", IsRotatable = true };
         rect.Set(RegionX, RegionY, RegionW, RegionH);
         rect.AngleDeg = RegionAngleDeg;
         rect.Changed += (_, _) =>

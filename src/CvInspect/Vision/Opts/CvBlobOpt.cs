@@ -81,7 +81,7 @@ public sealed class CvBlobOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         if (!UseSearchRegion) return null;
-        var search = new CvEditRect { Color = ViOverlayColor.Teal, Label = "Search" };
+        var search = new CvEditRect { Color = ViColor.Teal, Label = "Search" };
         search.Set(SearchX, SearchY, SearchW, SearchH);
         search.Changed += (_, _) =>
         {

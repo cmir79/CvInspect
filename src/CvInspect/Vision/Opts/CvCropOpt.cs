@@ -42,7 +42,7 @@ public sealed class CvCropOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         if (!UseCrop) return null;
-        var crop = new CvEditRect { Color = ViOverlayColor.Orange, Label = "Crop" };
+        var crop = new CvEditRect { Color = ViColor.Orange, Label = "Crop" };
         crop.Set(CropX, CropY, CropW, CropH);
         crop.Changed += (_, _) =>
         {

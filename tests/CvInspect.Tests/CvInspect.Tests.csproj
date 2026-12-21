@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- ViColor 의 문자열 TypeConverter 가 Json.NET 에서도 "#AARRGGBB" 로 읽고 쓰는지 본다 — 시험 전용, 패키지는 Json.NET 을 물지 않는다. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <ItemGroup>

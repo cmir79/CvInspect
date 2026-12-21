@@ -21,9 +21,10 @@ public class ViOverlayCopyTests
         if (t == typeof(float)) return (float)current! + 3.5f;
         if (t == typeof(bool)) return !(bool)current!;
         if (t.IsEnum) return Enum.GetValues(t).Cast<object>().First(v => !v.Equals(current));
-        if (t == typeof(IReadOnlyList<ViOverlayColor?>)) return new ViOverlayColor?[] { ViOverlayColor.Red, null };
+        if (t == typeof(ViColor)) return ((ViColor)current!).WithAlpha((byte)(((ViColor)current!).A ^ 0x55));
+        if (t == typeof(IReadOnlyList<ViColor?>)) return new ViColor?[] { ViColor.Red, null };
         if (t == typeof(IReadOnlyList<(double X, double Y)>)) return new (double X, double Y)[] { (1, 2), (3, 4) };
-        if (t == typeof(ViHudSummary)) return new ViHudSummary(false, "t", new[] { ("l", (ViOverlayColor?)null) }, ViHudPos.BottomRight);
+        if (t == typeof(ViHudSummary)) return new ViHudSummary(false, "t", new[] { ("l", (ViColor?)null) }, ViHudPos.BottomRight);
         throw new Xunit.Sdk.XunitException(
             $"{where} has type {t.Name}, which this test cannot give a distinct value — add one here so the new property is checked too");
     }
@@ -111,11 +112,11 @@ public class ViOverlayCopyTests
     [Fact]
     public void ACopyWithOneChangeLeavesTheSourceAlone()
     {
-        var hud = new ViHudSummary(true, "title", new[] { ("line", (ViOverlayColor?)ViOverlayColor.Cyan) }, ViHudPos.TopLeft);
+        var hud = new ViHudSummary(true, "title", new[] { ("line", (ViColor?)ViColor.Cyan) }, ViHudPos.TopLeft);
         var src = new ViOverlayLabel
         {
             Text = "[OK] A", X = 10, Y = 20, FontSize = 16f, Align = ViOverlayAlign.BottomLeft, HasBackground = false,
-            LineColors = new ViOverlayColor?[] { ViOverlayColor.Orange }, IsHud = true, Hud = hud, Color = ViOverlayColor.Green, IsDashed = true,
+            LineColors = new ViColor?[] { ViColor.Orange }, IsHud = true, Hud = hud, Color = ViColor.Green, IsDashed = true,
         };
         var big = new ViOverlayLabel(src) { FontSize = src.FontSize * 1.5f };
         Assert.True(big.FontSize == 24f && src.FontSize == 16f, $"only the font size changes on the copy and the source keeps its own ({big.FontSize} / {src.FontSize})");

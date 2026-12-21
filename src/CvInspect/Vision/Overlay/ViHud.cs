@@ -14,9 +14,9 @@ namespace CvInspect.Vision.Overlay;
 /// (그린 글자를 나중에 못 바꾸듯 데이터도 못 바뀌게). 같음 비교는 줄의 내용으로 한다.
 /// 이 목록 형은 <see cref="ViHud"/> 의 줄별 색 갈래가 받는 형과 같다 — 꺼낸 값으로 같은 HUD 를 다시 만들 수 있다.
 /// </summary>
-public sealed record ViHudSummary(bool IsOk, string Title, IReadOnlyList<(string Text, ViOverlayColor? Color)> Lines, ViHudPos Pos)
+public sealed record ViHudSummary(bool IsOk, string Title, IReadOnlyList<(string Text, ViColor? Color)> Lines, ViHudPos Pos)
 {
-    public IReadOnlyList<(string Text, ViOverlayColor? Color)> Lines { get; } =
+    public IReadOnlyList<(string Text, ViColor? Color)> Lines { get; } =
         Array.AsReadOnly((Lines ?? throw new ArgumentNullException(nameof(Lines))).ToArray());
 
     public bool Equals(ViHudSummary? other)
@@ -70,7 +70,7 @@ public static class ViHud
     /// HUD 는 이미지 위에 겹쳐 그려지므로 줄 수와 길이는 최소로 — 길면 검사 그래픽을 가린다.
     /// </summary>
     public static void AddSummary(this ViOverlay overlay, bool isOk, string title,
-        IReadOnlyList<(string Text, ViOverlayColor? Color)> lines)
+        IReadOnlyList<(string Text, ViColor? Color)> lines)
         => overlay.AddSummary(ViHudPos.TopLeft, 0, 0, isOk, title, lines);
 
     /// <summary>
@@ -86,13 +86,13 @@ public static class ViHud
         {
             Text = text,
             FontSize = 12f,
-            Color = isOk ? ViOverlayColor.Green : ViOverlayColor.Red,
+            Color = isOk ? ViColor.Green : ViColor.Red,
             X = MarginX,
             Y = topY,
             Align = ViOverlayAlign.TopLeft,
             HasBackground = true,
             IsHud = true,
-            Hud = new ViHudSummary(isOk, title, lines.Select(l => (l, (ViOverlayColor?)null)).ToList(), ViHudPos.TopLeft),
+            Hud = new ViHudSummary(isOk, title, lines.Select(l => (l, (ViColor?)null)).ToList(), ViHudPos.TopLeft),
         });
     }
 
@@ -104,18 +104,18 @@ public static class ViHud
     public static void AddSummary(this ViOverlay overlay, ViHudPos pos, double imgW, double imgH,
         bool isOk, string title, params string[] lines)
         => overlay.AddSummary(pos, imgW, imgH, isOk, title,
-            lines.Select(l => (l, (ViOverlayColor?)null)).ToList());
+            lines.Select(l => (l, (ViColor?)null)).ToList());
 
     /// <summary>모서리 지정 + 줄별 색 갈래 — 두 기능을 합친 형태. 규약은 각 갈래 설명과 같다.</summary>
     public static void AddSummary(this ViOverlay overlay, ViHudPos pos, double imgW, double imgH,
-        bool isOk, string title, IReadOnlyList<(string Text, ViOverlayColor? Color)> lines)
+        bool isOk, string title, IReadOnlyList<(string Text, ViColor? Color)> lines)
     {
         var header = $"[{(isOk ? "OK" : "NG")}] {title}";
         var texts = new List<string>(lines.Count + 1) { header };
         // 줄별 색은 그려지는 줄과 1:1 이어야 한다(렌더러가 글자를 줄바꿈으로 나눠 색을 줄 순서로 짚는다). 항목 안에
         // 줄바꿈이 있으면 그 항목의 색을 나뉜 줄마다 채운다 — 한 칸씩만 넣으면 뒤 줄들의 색이 하나씩 밀린다.
-        var colors = new List<ViOverlayColor?>(lines.Count + 1);
-        colors.AddRange(Enumerable.Repeat((ViOverlayColor?)null, header.Split('\n').Length));
+        var colors = new List<ViColor?>(lines.Count + 1);
+        colors.AddRange(Enumerable.Repeat((ViColor?)null, header.Split('\n').Length));
         foreach (var (text, color) in lines)
         {
             texts.Add(text);
@@ -129,7 +129,7 @@ public static class ViHud
         {
             Text = string.Join("\n", texts),
             FontSize = 12f,
-            Color = isOk ? ViOverlayColor.Green : ViOverlayColor.Red,
+            Color = isOk ? ViColor.Green : ViColor.Red,
             X = right ? imgW - MarginX : MarginX,
             Y = bottom ? imgH - DefaultTopY : DefaultTopY,
             Align = (right, bottom) switch

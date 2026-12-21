@@ -11,7 +11,7 @@ public abstract class CvEditShape
 {
     public event EventHandler? Changed;
 
-    public ViOverlayColor Color { get; init; } = ViOverlayColor.Yellow;
+    public ViColor Color { get; init; } = ViColor.Yellow;
 
     /// <summary>도형 식별 라벨 (예: "Train", "Search") — 도형 근처에 소형 표기. 빈 문자열 = 미표기.</summary>
     public string Label { get; init; } = "";

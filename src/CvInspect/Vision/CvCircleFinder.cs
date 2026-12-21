@@ -123,7 +123,7 @@ public sealed class CvFindCircleOpt : INotifyPropertyChanged, ICvShapeSource
     /// <see cref="EditShapeSync"/> 가 도형을 다시 맞춘다 — Set 이 Changed 를 되쏴 되쓰기와 화면 갱신까지 이어진다.</summary>
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
-        var arc = new CvEditArc { Color = ViOverlayColor.Yellow, Label = "Circle" };
+        var arc = new CvEditArc { Color = ViColor.Yellow, Label = "Circle" };
         arc.Set(CenterX, CenterY, Radius, AngleStartDeg, AngleSpanDeg);
         arc.Changed += (_, _) =>
         {

@@ -445,7 +445,7 @@ public class CvPropEditCtrlTests
         Check(run.Tools.Where(t => t.Tool.Kind != DemoToolKind.Pattern).All(t => t.Ok), "line, circle and blob find their feature with default options");
         Check(!Res("fixture").Ok && Res("fixture").Summary.Contains("not trained"), $"the untrained fixture says so: {Res("fixture").Summary}");
 
-        var seg = Res("top-edge").Graphic.Items.OfType<ViOverlaySeg>().Single(s => s.Color == ViOverlayColor.Green);
+        var seg = Res("top-edge").Graphic.Items.OfType<ViOverlaySeg>().Single(s => s.Color == ViColor.Green);
         var angle = Math.Atan2(seg.Y2 - seg.Y1, seg.X2 - seg.X1) * 180 / Math.PI;
         Check(Math.Abs(angle) < 0.5, $"plate top edge measured horizontal: angle={angle:F3}");
 

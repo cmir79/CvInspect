@@ -6,7 +6,6 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CvInspect.Display;
-using CvInspect.Vision.Overlay;
 
 namespace CvInspect.Avalonia.Controls;
 
@@ -22,7 +21,9 @@ internal sealed class CvDispTextPort : ITextMetricPort
 
     public ViTextMetric Measure(string text, double sizeDip, ViFontRole role, ViPaint paint)
     {
-        var ft = CvDispDrawAdp.Format(text, sizeDip, role, CvDispDrawAdp.BrushOf(paint));
+        // 색은 재는 데 쓰이지 않는다 — 그릴 때 Draw 가 프리미티브의 색을 다시 입힌다(SetForegroundBrush). 그래서 고정 브러시로 재고
+        // 라벨마다 브러시를 만들지 않는다.
+        var ft = CvDispDrawAdp.Format(text, sizeDip, role, Brushes.White);
         return new ViTextMetric(ft.Width, ft.Height, ft);
     }
 
@@ -55,12 +56,13 @@ internal static class CvDispDrawAdp
     private static readonly Typeface UiFace = new(FontFamily.Default);
 
     /// <summary>목록 순서대로 그린다. 펜은 이 호출 안에서 같은 값(색·굵기·점선·닫힘)끼리 하나를 나눠 쓴다(불변 펜 — 변경 추적이 없다).
-    /// 이름 색 브러시는 Avalonia 의 공용 불변 브러시, ARGB 브러시(라벨 배경·안내 회색)는 쓸 때마다 새로 만든다.
+    /// 단색 브러시도 이 호출 안에서 같은 색(ViPaint)끼리 하나를 나눠 쓴다 — 색은 모두 ARGB 라 플랫폼 공용 브러시가 없다.
     /// 반투명 채움 브러시는 펜처럼 이 호출 안에서 (색, 알파) 끼리 하나를 나눠 쓴다 — 같은 색·불투명도의 영역이 많아도 브러시는 하나다.
     /// 자르기는 밀어 넣은 상태를 스택으로 쥐고 푼다 — 목록이 짝을 못 맞춰 끝나도 남은 자르기를 여기서 풀어, 바깥 상태(변환 등)를 푸는
     /// 순서가 어긋나 던지는 일이 없게 한다.</summary>
     internal static void Draw(DrawingContext dc, IReadOnlyList<ViPrim> prims)
     {
+        var brushes = new Dictionary<ViPaint, IImmutableBrush>();
         var pens = new Dictionary<(ViStroke Stroke, bool Closed), ImmutablePen>();
         var tints = new Dictionary<(ViPaint Paint, byte Alpha), IImmutableBrush>();
         var clips = new Stack<DrawingContext.PushedState>();
@@ -71,7 +73,7 @@ internal static class CvDispDrawAdp
                 switch (prim)
                 {
                     case ViPrimLine line:
-                        dc.DrawLine(PenOf(pens, line.Stroke, closed: false), Pt(line.P1), Pt(line.P2));
+                        dc.DrawLine(PenOf(pens, brushes, line.Stroke, closed: false), Pt(line.P1), Pt(line.P2));
                         break;
                     case ViPrimPath path when path.Count >= 2:
                     {
@@ -82,7 +84,7 @@ internal static class CvDispDrawAdp
                             for (var i = 1; i < path.Count; i++) ctx.LineTo(Pt(path.Points[i]), isStroked: true);
                             ctx.EndFigure(path.IsClosed);
                         }
-                        dc.DrawGeometry(null, PenOf(pens, path.Stroke, path.IsClosed), geo);
+                        dc.DrawGeometry(null, PenOf(pens, brushes, path.Stroke, path.IsClosed), geo);
                         break;
                     }
                     case ViPrimFill fill when fill.Points.Length >= 3:
@@ -94,7 +96,7 @@ internal static class CvDispDrawAdp
                             for (var i = 1; i < fill.Points.Length; i++) ctx.LineTo(Pt(fill.Points[i]), isStroked: false);
                             ctx.EndFigure(true);
                         }
-                        dc.DrawGeometry(BrushOf(fill.Paint), null, geo);
+                        dc.DrawGeometry(BrushOf(brushes, fill.Paint), null, geo);
                         break;
                     }
                     case ViPrimTint tint when tint.Count >= 3:
@@ -112,15 +114,15 @@ internal static class CvDispDrawAdp
                         break;
                     }
                     case ViPrimBox box:
-                        dc.DrawRectangle(BrushOf(box.Paint), null, new Rect(box.Box.X, box.Box.Y, box.Box.W, box.Box.H));
+                        dc.DrawRectangle(BrushOf(brushes, box.Paint), null, new Rect(box.Box.X, box.Box.Y, box.Box.W, box.Box.H));
                         break;
                     case ViPrimDot dot:
-                        dc.DrawEllipse(BrushOf(dot.Paint), null, Pt(dot.Center), dot.Radius, dot.Radius);
+                        dc.DrawEllipse(BrushOf(brushes, dot.Paint), null, Pt(dot.Center), dot.Radius, dot.Radius);
                         break;
                     case ViPrimText text:
                     {
                         // 잰 객체를 다시 쓸 때도 색은 프리미티브가 정한다 — 잴 때 넘긴 색과 다르게 칠하는 목록이 생겨도 옛 색으로 그리지 않게.
-                        var brush = BrushOf(text.Paint);
+                        var brush = BrushOf(brushes, text.Paint);
                         if (text.Metric?.Tag is FormattedText measured) measured.SetForegroundBrush(brush);
                         else measured = Format(text.Text, text.SizeDip, text.Role, brush);
                         dc.DrawText(measured, Pt(text.Origin));
@@ -143,19 +145,26 @@ internal static class CvDispDrawAdp
 
     private static Point Pt((double X, double Y) p) => new(p.X, p.Y);
 
-    private static ImmutablePen PenOf(Dictionary<(ViStroke Stroke, bool Closed), ImmutablePen> pens, ViStroke stroke, bool closed)
+    private static ImmutablePen PenOf(Dictionary<(ViStroke Stroke, bool Closed), ImmutablePen> pens,
+        Dictionary<ViPaint, IImmutableBrush> brushes, ViStroke stroke, bool closed)
     {
         var key = (stroke, stroke.IsDashed && closed);   // 실선은 닫힘과 무관하게 같은 펜
         if (pens.TryGetValue(key, out var pen)) return pen;
         pen = stroke.IsDashed
-            ? new ImmutablePen(BrushOf(stroke.Paint), stroke.Thick, closed ? ClosedDash : OpenDash, closed ? PenLineCap.Square : PenLineCap.Flat)
-            : new ImmutablePen(BrushOf(stroke.Paint), stroke.Thick);
+            ? new ImmutablePen(BrushOf(brushes, stroke.Paint), stroke.Thick, closed ? ClosedDash : OpenDash, closed ? PenLineCap.Square : PenLineCap.Flat)
+            : new ImmutablePen(BrushOf(brushes, stroke.Paint), stroke.Thick);
         pens[key] = pen;
         return pen;
     }
 
-    internal static IImmutableBrush BrushOf(ViPaint paint)
-        => paint.Named is { } named ? MapBrush(named) : new ImmutableSolidColorBrush(Color.FromArgb(paint.A, paint.R, paint.G, paint.B));
+    /// <summary>단색 브러시 — <paramref name="brushes"/> 에 같은 색이 있으면 그것을, 없으면 만들어 넣는다(한 그리기 동안 색마다 하나).</summary>
+    internal static IImmutableBrush BrushOf(Dictionary<ViPaint, IImmutableBrush> brushes, ViPaint paint)
+    {
+        if (brushes.TryGetValue(paint, out var brush)) return brush;
+        brush = new ImmutableSolidColorBrush(Color.FromArgb(paint.A, paint.R, paint.G, paint.B));
+        brushes[paint] = brush;
+        return brush;
+    }
 
     private static IImmutableBrush TintOf(Dictionary<(ViPaint Paint, byte Alpha), IImmutableBrush> tints, ViPaint paint, byte alpha)
     {
@@ -165,26 +174,13 @@ internal static class CvDispDrawAdp
         return brush;
     }
 
-    /// <summary>반투명 채움 브러시 — 색의 알파에 <paramref name="alpha"/>/255 를 곱한다. 이름 색은 불투명이라 알파가 그대로 이 값이 된다
+    /// <summary>반투명 채움 브러시 — 색의 알파에 <paramref name="alpha"/>/255 를 곱한다. 불투명 색이면 알파가 그대로 이 값이 된다
     /// (브러시 불투명도로 미루지 않고 바이트로 정한다 — 호스트 렌더러가 같은 바이트로 옮겨 그릴 수 있게).</summary>
     private static IImmutableBrush TintBrush(ViPaint paint, byte alpha)
-    {
-        var c = paint.Named is { } named ? ((ISolidColorBrush)MapBrush(named)).Color : Color.FromArgb(paint.A, paint.R, paint.G, paint.B);
-        return new ImmutableSolidColorBrush(Color.FromArgb((byte)((c.A * alpha + 127) / 255), c.R, c.G, c.B));
-    }
+        => new ImmutableSolidColorBrush(Color.FromArgb(TintAlpha(paint.A, alpha), paint.R, paint.G, paint.B));
 
-    private static IImmutableBrush MapBrush(ViOverlayColor color) => color switch
-    {
-        // Green/Teal 은 어두운 톤 — 조명으로 하얗게 뜨는 제품 위에서 순색이 씻겨 안 보임.
-        // Cyan(순색) 은 검사 결과 측정 기하용, Teal 은 티칭 편집 도형(Search/Band)용 — 용도별 분리.
-        ViOverlayColor.Green => Brushes.Green,
-        ViOverlayColor.Red => Brushes.Red,
-        ViOverlayColor.Cyan => Brushes.Cyan,
-        ViOverlayColor.Teal => Brushes.Teal,
-        ViOverlayColor.Orange => Brushes.Orange,
-        ViOverlayColor.Yellow => Brushes.Yellow,
-        _ => Brushes.White,
-    };
+    /// <summary>채움 알파 — 색의 알파 × 채움 알파 / 255(반올림, 바이트). 호스트 렌더러가 같은 식으로 옮겨 그린다(ViOverlayRect.FillOpacity 문서).</summary>
+    internal static byte TintAlpha(byte colorAlpha, byte alpha) => (byte)((colorAlpha * alpha + 127) / 255);
 
     /// <summary>글자 — 크기는 코어가 이미 DIP 로 정해 그릴 수 있는 범위로 자른 값이다(글자 크기 상한이 표시 기준과 같다).</summary>
     internal static FormattedText Format(string text, double sizeDip, ViFontRole role, IBrush brush)

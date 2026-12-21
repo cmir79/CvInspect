@@ -119,7 +119,7 @@ public class CvDrawWpfParityTests(ITestOutputHelper output)
             // 크기는 코어가 DIP 로 정해 넘긴다 — 옛 표면의 식(데이터 라벨 = 자르고 환산, 안내 = 그대로 환산)과 같은 값인지도 함께 본다.
             var dip = role == ViFontRole.Ui ? ViDrawGeom.UiDip(pt) : ViDrawGeom.LabelDip(pt);
             SameBits(pt * 96.0 / 72.0, dip, $"DIP size of {pt}pt {role} (inside the clamp range it is the plain conversion)");
-            var m = port.Measure(text, dip, role, ViPaint.Of(ViOverlayColor.Green));
+            var m = port.Measure(text, dip, role, ViPaint.Of(ViColor.Green));
             var ft = role == ViFontRole.Ui
                 ? Ft(text, "Segoe UI", FontWeights.Normal, pt * 96.0 / 72.0, ppd)
                 : Ft(text, "Consolas", FontWeights.Bold, pt * 96.0 / 72.0, ppd);
@@ -137,19 +137,19 @@ public class CvDrawWpfParityTests(ITestOutputHelper output)
         // 대조: 글꼴이나 글자가 다르면 폭이 달라야 한다 — 같으면 위 비교가 글꼴 해석을 가려내지 못한다.
         var p = new CvDispTextPort(1.0);
         var d12 = ViDrawGeom.LabelDip(12);
-        var data = p.Measure("Wil 1", d12, ViFontRole.Data, ViPaint.Of(ViOverlayColor.White)).Width;
-        var ui = p.Measure("Wil 1", d12, ViFontRole.Ui, ViPaint.Of(ViOverlayColor.White)).Width;
-        var data2 = p.Measure("Wil 11", d12, ViFontRole.Data, ViPaint.Of(ViOverlayColor.White)).Width;
+        var data = p.Measure("Wil 1", d12, ViFontRole.Data, ViPaint.Of(ViColor.White)).Width;
+        var ui = p.Measure("Wil 1", d12, ViFontRole.Ui, ViPaint.Of(ViColor.White)).Width;
+        var data2 = p.Measure("Wil 11", d12, ViFontRole.Data, ViPaint.Of(ViColor.White)).Width;
         output.WriteLine($"control: data {data:R}, ui {ui:R}, data+1 char {data2:R}");
         Assert.True(!Same(data, ui), "the data and UI roles must resolve to different fonts, or the role mapping is untested");
         Assert.True(!Same(data, data2), "one more character must widen the block, or the measurement is not live");
-        Assert.Null(p.MeasureInk(p.Measure("", d12, ViFontRole.Data, ViPaint.Of(ViOverlayColor.White)), "", d12, ViFontRole.Data, 0, 0));
+        Assert.Null(p.MeasureInk(p.Measure("", d12, ViFontRole.Data, ViPaint.Of(ViColor.White)), "", d12, ViFontRole.Data, 0, 0));
 
         // 범위 밖 라벨 크기 — 코어가 잘라 넘긴 값이면 FormattedText 가 던지지 않는다(그리는 자리의 예외는 레이아웃 패스를 타고 앱까지 올라간다).
         foreach (var odd in new[] { float.NaN, 0f, -5f, 0.1f, 1e6f, float.PositiveInfinity })
         {
             var oddDip = ViDrawGeom.LabelDip(odd);
-            var mm = p.Measure("x", oddDip, ViFontRole.Data, ViPaint.Of(ViOverlayColor.White));
+            var mm = p.Measure("x", oddDip, ViFontRole.Data, ViPaint.Of(ViColor.White));
             Assert.True(mm.Width > 0, $"a label of {odd} pt is measured at the clamped size {oddDip:R} DIP instead of throwing");
         }
     });
@@ -168,7 +168,7 @@ public class CvDrawWpfParityTests(ITestOutputHelper output)
     {
         // 어댑터가 옮겨야 하는 세부 — 점선, 경로 닫힘, 채움 다각형의 테두리 없음, 이음 부드럽게 안 함, 상자·원은 펜 없음, 클립 짝.
         // 화면 바이트 대조(저장소 밖 골든)에만 기대지 않고 저장소 안에서 못 박는다.
-        var red = ViPaint.Of(ViOverlayColor.Red);
+        var red = ViPaint.Of(ViColor.Red);
         var prims = new List<ViPrim>
         {
             new ViPrimLine(new ViStroke(red, 2, IsDashed: true), (0, 0), (10, 0)),
@@ -224,8 +224,8 @@ public class CvDrawWpfParityTests(ITestOutputHelper output)
     public void AdapterDrawsATintAsOneEvenOddFigureOfCountPoints() => RunSta(() =>
     {
         // 반투명 채움 — 점 배열은 테두리와 나눠 쓰는 풀 배열이라 Count 보다 길다. 남는 칸(멀리 떨어진 점)을 그리면 채움이 엉뚱한 삼각형으로 번진다.
-        var red = ViPaint.Of(ViOverlayColor.Red);
-        var cyan = ViPaint.Of(ViOverlayColor.Cyan);
+        var red = ViPaint.Of(ViColor.Red);
+        var cyan = ViPaint.Of(ViColor.Cyan);
         (double X, double Y)[] pooled = [(0, 0), (20, 0), (20, 20), (500, 500)];
         var prims = new List<ViPrim>
         {
