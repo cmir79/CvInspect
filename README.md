@@ -21,8 +21,9 @@ tools along with it; build the tool chain, drag the shapes, save the recipe. Det
 
 ## Why CvInspect
 
-This is the algorithm layer of a production inspection stack, extracted and published as-is — the
-same code runs on factory lines today. What it does differently from "OpenCV plus a display":
+This is the algorithm layer of a production inspection stack, extracted and published as-is —
+releases up to 0.36 (OpenCvSharp4) run on factory lines today; the OpenCvSharp5 line starts with 0.37.
+What it does differently from "OpenCV plus a display":
 
 - **A pattern finder built around measurements, not defaults.** Rotation (and optional scale) is a
   coarse-to-fine stepped search with parabolic angle interpolation and a parallel angle sweep.
@@ -34,8 +35,8 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
   **judge on the score against `AcceptScore`, never on "a pose came back" or on the result count**.
   Multiple hits come
   out non-overlapping with a suppression radius. The minimum reliable coarse size (`11 px`
-  geometric-mean side) was derived from 80-trial-per-cell synthetic sweeps across aspect ratios,
-  and the finder *reports* it rather than silently overriding your settings.
+  geometric-mean side) was derived from 80-trial-per-cell synthetic sweeps across aspect ratios
+  (with OpenCV 4.x; not re-run on 5.1), and the finder *reports* it rather than silently overriding your settings.
 - **A fixture without a coordinate-space tree.** The pattern finder returns a `CvPose` — one
   similarity transform (rotation, isotropic scale, translation about the taught origin) — and
   `CvInspGeom.XformByPose` moves every taught tool geometry (caliper segments, circle centres,
@@ -63,7 +64,7 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
 - **Line finder** (`CvLineFinder`) — caliper array + robust line fit (outlier drop, refit, RMS gate)
 - **Circle finder** (`CvCircleFinder`) — radial caliper array + circle fit, with convergent two-pass refit
 - **Hough circle finder** (`CvHoughCircleFinder`) — classic Hough transform search
-- **Pattern matcher** (`CvPatternFinder` / `CvPatternTeach`) — rotation/scale-stepped masked template matching with coarse-to-fine search
+- **Pattern matcher** (`CvPatternFinder` / `CvPatternTeach`) — rotation/scale-stepped template matching with coarse-to-fine search (rectangular templates rotate the scene; circular templates use a mask)
 - **Blob finder** (`CvBlobFinder`) — thresholded connected components with geometric filters
 - **Color segmentation** (`CvColorSegment`) — HSV band segmentation with trainable band
 - **Crop and preprocess** (`CvImageOps.Crop` with `CvCropOpt`, `CvImageOps.Preprocess` with `CvImageProcessOpt`) —
@@ -105,10 +106,17 @@ same code runs on factory lines today. What it does differently from "OpenCV plu
 
   Migrating from `ViOverlayColor`:
   - Rename the type: `ViOverlayColor.Red` becomes `ViColor.Red`, `ViOverlayColor?` becomes `ViColor?`.
+  - The seven colours are static properties, not constants, so a plain rename does not compile where a constant
+    is required: a `case` label or switch pattern on the colour, a default parameter value, an attribute argument.
+    Compare with `==`, take a `ViColor?` that defaults to `null`, or read `A`, `R`, `G`, `B` directly.
+    Enum-only code (`Enum.GetValues`, casts to `int`) has no counterpart.
   - `default(ViColor)` is transparent (the enum's default was `Green`). Overlay items still default to `Green`
     and edit shapes to `Yellow`, but your own fields that hold a colour need an explicit initial value.
   - Eight-digit hex is alpha first, `#AARRGGBB` (the WPF, Avalonia and GDI order), the reverse of CSS `#RRGGBBAA`.
   - Colour names stored as strings by a string enum converter still read, since the seven names are standard names.
+    Colours stored as numbers — the enum written by System.Text.Json without a string enum converter,
+    `0` = `Green` … `6` = `Teal` — no longer read: the JSON converter throws `JsonException` on any token that is
+    not a string. Rewrite saved files to names or `#AARRGGBB` before upgrading.
 
 Companion packages keep this core platform-neutral: **CvInspect.Wpf** (WPF display control,
 shape dragging, property editor), **CvInspect.Avalonia** (the same display control and property
@@ -134,7 +142,8 @@ dotnet add package OpenCvSharp5.official.runtime.linux-x64 --version 5.1.0.20261
 
 **The managed binding and the native runtime must be the same release.** A mismatched pair can
 answer a version query normally and then fail on the next call — an exception, or an access
-violation that ends the process. Check the pair once at startup, before any other OpenCV call:
+violation that ends the process (a design assumption; a mismatched pair was not reproduced here).
+Check the pair once at startup, before any other OpenCV call:
 
 ```csharp
 var cv = CvNative.Probe();   // calls Cv2.GetVersionString() once; never throws
@@ -156,27 +165,40 @@ The Windows `OpenCvSharp5.Windows` meta-package also works, but besides the runt
 Either way, the Windows native runtime ships an `opencv_videoio_ffmpeg` codec
 (`opencv_videoio_ffmpeg510_64.dll`) that is LGPL-2.1 — the meta-package pulls in
 `OpenCvSharp5.runtime.win`, so picking the runtime package directly carries the same codec.
-On Linux there is no separate codec file to drop: the runtime package's own README states that the
-full `OpenCvSharp5.official.runtime.linux-x64` package links FFmpeg (LGPL-2.1) and Tesseract
-statically into `libOpenCvSharpExtern.so`, and points to the `.slim` package (no `videoio`) for a
-reduced module set. The recipe below only covers Windows.
+On Linux there is no separate codec file to drop: the runtime packages' README (`README.runtime.md`
+of 5.1.0.20261220, as shipped inside `OpenCvSharp5.runtime.win`) states that the full
+`OpenCvSharp5.official.runtime.linux-x64` package links FFmpeg (LGPL-2.1) and Tesseract statically
+into `libOpenCvSharpExtern.so`, and points to the `.slim` package (no `videoio`) for a reduced module
+set. The same README says the full Linux package needs GTK3 for `highgui` (`libgtk-3-0` on
+Ubuntu/Debian, `gtk3` on RHEL/AlmaLinux), which minimal containers may lack, and offers
+`OpenCvSharp5.official.runtime.linux-x64.headless` — the full module set without `highgui`, so no
+GTK3/X11 dependency. This repository's CI uses the full package on an `ubuntu-latest` runner; the headless
+package and a minimal container have not been tried here. The recipe below only covers Windows.
 Choosing the runtime is deliberately left to you; see
 [THIRD-PARTY-NOTICES.md](https://github.com/cmir79/CvInspect/blob/main/THIRD-PARTY-NOTICES.md).
 
-**Upgrading from 0.36 or earlier (OpenCvSharp4).** Replace your `OpenCvSharp4.runtime.*` reference with the
-`OpenCvSharp5.runtime.*` package of the same version as above, and target `net8.0` or later —
-`netstandard2.1` (Unity, Mono) is no longer built, because the binding ships `net8.0` assets only.
+**Upgrading from 0.36 or earlier (OpenCvSharp4).** Replace every OpenCvSharp4 package your app
+references with its OpenCvSharp5 counterpart at the same version as above — the native runtime
+(`OpenCvSharp4.runtime.win` → `OpenCvSharp5.runtime.win`, `OpenCvSharp4.official.runtime.linux-x64` →
+`OpenCvSharp5.official.runtime.linux-x64`) and any direct `OpenCvSharp4`, `OpenCvSharp4.Windows` or
+extensions package too: both bindings ship an assembly named `OpenCvSharp.dll`, so a leftover 4.x
+reference collides with the one this package brings (inferred from the file names; not built here).
+Target `net8.0` or later — `netstandard2.1` (Unity, Mono) is no longer built, because the binding ships
+`net8.0` assets only. **If you need OpenCvSharp4 or `netstandard2.1`, stay on 0.36.x**, which receives
+critical fixes only. Overlay colours changed type in the same release — see *Migrating from
+`ViOverlayColor`* under [Tools](#tools).
 `Mat.FromPixelData` is obsolete in the binding (warning OCVS005): use `Mat.WrapPixelData` to share
 the array without copying, or `Mat.CopyFromPixelData` for an independent copy. `CamFrame.AsMat()`
 now throws `ArgumentException` (parameter `frame`) when `Stride` is narrower than a row or
 `Pixels` is shorter than `Height × Stride` — it never falls back to a copy, because a copy would
-silently stop writes through the `Mat` from reaching the frame. A `CamPixelFormat` value outside the
-defined three now throws `NotSupportedException` instead of being read as four channels.
+silently stop writes through the `Mat` from reaching the frame. `AsMat()` on a frame whose
+`CamPixelFormat` is outside the defined three now throws `NotSupportedException` instead of wrapping it
+as four channels.
 `GevFrameConv` still accepts a buffer whose last row lacks its padding, but now copies it once into a
 full `Height × Stride` array (and owns that copy) so the frame can be wrapped; full buffers are owned as
-before, without a copy. Interpolated outputs
-(`WarpAffine`, `WarpPolar`) are not byte-identical between the two OpenCV releases (the test suite's
-drift canary pins them; the size of the difference is not characterized here) — re-check
+before, without a copy. `WarpAffine` (linear and nearest) and `WarpPolar` outputs are not
+byte-identical between the two OpenCV releases (checked on one Windows x64 machine; the test suite's
+drift canary pins the 5.1 bytes; the size of the difference is not characterized here) — re-check
 tolerances that were tuned against exact values.
 Two binding changes surface in consumer code rather than in this library: the `Mat.CvtColor(...)`
 extension method is gone (call `Cv2.CvtColor`; this one fails at compile time), and `Mat.At<T>` now
@@ -235,7 +257,7 @@ files are read with `JsonDocument`).
 |---|---|
 | `CvInspect`, `CvInspect.Imaging`, `CvInspect.Imaging.Gev` | `net8.0` |
 | `CvInspect.Wpf` | `net8.0-windows` |
-| `CvInspect.Avalonia` | `net8.0` (Avalonia 12 has no `netstandard` build), Avalonia 12.1.4 or later |
+| `CvInspect.Avalonia` | `net8.0`, Avalonia 12.1.4 or later |
 
 **With CvInspect.Avalonia, keep every `Avalonia.*` package on the same version.** Referencing a lower
 `Avalonia` directly stops the restore (NU1605), but a lower `Avalonia.Desktop` mixes versions
@@ -274,7 +296,10 @@ via `CvCategoryAttribute.ScopedKey` + `CvLoc.T` rather than the cached `Category
 can meet without referencing each other — `CvInspect.Imaging`'s `CamFrame` implements it and
 `CvDispCtrl` (in both `CvInspect.Wpf` and `CvInspect.Avalonia`) accepts it, holding the array by
 reference instead of copying.
-Implementations must treat `Pixels` as immutable once published.
+Implementations must treat `Pixels` as immutable once published. Rows are top-down and interleaved;
+`Stride` is at least `Width × Channels`, `Pixels` holds at least `Height × Stride` bytes (the last row's
+padding included), and `Channels` is 1, 3 or 4 — `CamFrame.AsMat()` throws `ArgumentException` on a
+buffer that breaks the first two.
 
 ## Logging
 
@@ -322,10 +347,13 @@ CvLog.Sink = (level, source, message, ex) => myLogger.Log(level, source, message
   next loop. It is not part of any option class or recipe, and the library reads no environment variable —
   set it at startup from your own configuration. Negative values throw `ArgumentOutOfRangeException`.
 
-Caliper samples are read through a pointer into the `Mat`. The only range check is the negated bounds test
-in `CvCaliper.SampleBilinear`, written so that NaN coordinates also fail it; an out-of-range or NaN
-coordinate that got past it would read outside the image and end the process. A disposed `Mat` passed to
-a caliper, line or circle finder throws `ObjectDisposedException`.
+Caliper samples are read through a pointer into the `Mat`, one byte per pixel — the first byte of each
+element, with no type check. Pass a single-channel 8-bit `Mat`: on a BGR image the calipers (and the line
+and circle finders built on them) sample the blue channel only, and on 16-bit data they read the low byte,
+with no error. The only range check is an internal bounds test written so that NaN coordinates also fail
+it; a coordinate that got past it would read outside the image — returning garbage, or ending the process
+with an access violation. A disposed `Mat` that reaches caliper sampling throws `ObjectDisposedException`
+(a line segment shorter than 2 px or a circle radius below 3 px returns no result before the image is read).
 
 ## Serializing tool options
 
@@ -387,6 +415,10 @@ defect that was actually observed — Bayer phase parity, packed-format bit dept
 bounds, reconnect invariants, exposure-grid snapping — so a failure message states why that case
 exists. It needs no camera and no network.
 
+One case is different: a drift canary pins the output bytes of a few interpolating operations
+(`WarpAffine`, `WarpPolar`) for the referenced OpenCV build. It fails when the native runtime changes —
+or when IPP is disabled (`OPENCV_IPP=disabled`) — which is a notice that results moved, not a defect.
+
 `tests/CvInspect.Wpf.Tests` renders `CvDispCtrl` off-screen (no window) and compares pixels: the
 `ICvPixelSource` path against the `Mat` path, row padding, and what happens when the pixel
 contract is violated. It is WPF, so it builds and runs on Windows only.
@@ -408,24 +440,25 @@ Read these before adopting — they are real, and they are not going away soon.
 - **Template matching is intensity correlation, not geometric matching.** Scores degrade under
   occlusion and strong non-linear lighting; rotation and scale are stepped searches (angle
   refined to sub-step, scale on a grid); circular (masked) templates cost about 6× rectangular
-  ones; everything runs on the CPU (`Parallel.For`, capped by `CvParallel.MaxThreads` — see
+  ones (measured with OpenCV 4.x; not re-measured on 5.1); everything runs on the CPU (`Parallel.For`, capped by `CvParallel.MaxThreads` — see
   [Threads](#threads)), there is no GPU path.
 - **Calipers need a starting pose.** Line and circle finders search only within the caliper
   length around the taught geometry — a pattern finder or fixture has to bring them close first.
   The Hough circle finder is the only global search.
 - **8-bit only through acquisition and display.** `CamFrame` and `CvDispCtrl` carry Mono8/Bgr24/
   Bgra32; 16-bit sensor data is folded to 8 bits at the adapter. Individual core tools may accept
-  other depths, but nothing around them does.
+  other depths, but nothing around them does — and the calipers, with the line and circle finders built
+  on them, read only the first byte of each pixel (see [Threads](#threads)).
 - **USB webcam identity is verified on Windows only.** `CamOpt.SerialNumber` selects a webcam by VID/PID or
-  instance id; the Windows path was checked on a two-camera PC (different models, three backends) and a
-  one-camera PC, the Linux path has no hardware run at all, and macOS is unsupported. Backend availability
+  instance id; the Windows path was checked (with the OpenCV 4.x runtime, up to 0.36; not re-run on 5.1) on a
+  two-camera PC (different models, three backends) and a one-camera PC, the Linux path has no hardware run at all, and macOS is unsupported. Backend availability
   differs per PC: on the one-camera PC the DirectShow backend could not open the camera by index at all
   while Media Foundation (what `any` picks) could — leave `backend=` at its default unless you have measured.
 - **The Avalonia display is new.** The core and Imaging packages are
   cross-platform; `CvInspect.Wpf` and its off-screen test suite build on Windows alone.
   `CvInspect.Avalonia` is first released in 0.34. Its test suite runs headless in CI on Windows and
   Linux: Skia drawing into an off-screen frame, input raised by the tests. Beyond that, one consumer
-  has run it in a real window on one Windows development PC, with a live camera and the mouse. It has
+  has run it (a 0.34 build, before the OpenCvSharp5 move) in a real window on one Windows development PC, with a live camera and the mouse. It has
   not been run on a Linux desktop, on a known GPU renderer or on a high-DPI screen, and macOS is not
   verified at all. Its own limits (frame upload cost, Smart App Control, Avalonia's build telemetry)
   are in its [README](https://github.com/cmir79/CvInspect/blob/main/src/CvInspect.Avalonia/README.md#limits).
@@ -436,18 +469,20 @@ Read these before adopting — they are real, and they are not going away soon.
 - **It is a toolkit, not a framework.** No tool chain, recipe persistence or run history; no
   pixel-to-millimetre calibration beyond scalar resolution fields; no lens distortion correction;
   no OCR, deep learning or 3D.
-- **0.x API.** Breaking changes have happened (the `CvDispCtrl.Frame` type changed in 0.16.0) and
+- **0.x API.** Breaking changes have happened (the `CvDispCtrl.Frame` type changed in 0.16.0; 0.37 moves to
+  OpenCvSharp5, drops `netstandard2.1` and replaces `ViOverlayColor` with `ViColor`) and
   will happen again before 1.0 — pin versions. **What changed in each release is on the
   [Releases page](https://github.com/cmir79/CvInspect/releases)**, one entry per version; read the
   entries between the version you are on and the one you are moving to. `main` always holds the latest
   release and every release is a `v*` tag on it; work happens on `dev` and reaches `main` through a
   release pull request.
 - **Tests are a regression harness, not coverage.** Each case pins a defect that was actually
-  seen; accuracy figures quoted above come from synthetic scenes.
+  seen (the OpenCV drift canary aside — see [Tests](#tests)); accuracy figures quoted above come from synthetic scenes.
 - **Comments are Korean.** READMEs are English; XML documentation (what IntelliSense shows) is
   Korean. Contributions in either language are fine.
-- **The native OpenCV runtime is your choice** and the Windows runtime bundles an LGPL ffmpeg
-  codec — see [THIRD-PARTY-NOTICES.md](https://github.com/cmir79/CvInspect/blob/main/THIRD-PARTY-NOTICES.md).
+- **The native OpenCV runtime is your choice**, and both suggested runtimes carry LGPL FFmpeg — a
+  separate codec DLL in the Windows runtime, linked statically into `libOpenCvSharpExtern.so` in the
+  full Linux package — see [THIRD-PARTY-NOTICES.md](https://github.com/cmir79/CvInspect/blob/main/THIRD-PARTY-NOTICES.md).
 
 ## License
 

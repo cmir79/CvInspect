@@ -58,6 +58,11 @@ formats. Everything is folded to the toolkit's 8-bit frame types; packed data is
 without a 16-bit intermediate. Formats that cannot be represented are dropped with a warning rather
 than delivered wrong.
 
+Frames are always published with `Height × Stride` bytes, so `AsMat()` can wrap them. A device buffer
+that lacks only the last row's padding is copied once into a full-size array. If you call
+`GevFrameConv.ToCamFrame` yourself, a Mono8, BGR8 or BGRa8 frame then owns that new array rather than
+the one you passed (other layouts are converted into a fresh frame either way).
+
 ### Bayer phase
 
 Camera-side mirroring (`ReverseX`/`ReverseY`) and an odd ROI offset shift the start of the 2×2

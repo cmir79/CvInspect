@@ -16,14 +16,14 @@
   <PropertyGroup>
     <PackageId>CvInspect</PackageId>
     <!-- 버전·공통 메타데이터는 루트 Directory.Build.props (락스텝) -->
-    <Description>Machine-vision inspection toolkit based on OpenCvSharp — calipers, line/circle/pattern/blob finders, color segmentation, geometry fitting, and renderer-neutral overlay primitives. The native OpenCV runtime is chosen by the consumer (e.g. OpenCvSharp5.runtime.win, same version as the OpenCvSharp5 binding). CvNative.Probe() checks the pair at startup.</Description>
+    <Description>Machine-vision inspection toolkit based on OpenCvSharp — calipers, line/circle/pattern/blob finders, color segmentation, geometry fitting, and renderer-neutral overlay primitives. The native OpenCV runtime is chosen by the consumer (e.g. OpenCvSharp5.runtime.win, same version as the OpenCvSharp5 binding). Call CvNative.Probe() at startup, before any other OpenCV call, to check that the native OpenCV version matches the binding's (major.minor.patch).</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>opencvsharp;machine-vision;inspection;caliper;pattern-matching;blob;metrology</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- 관리 코드 패키지만 직접 의존 — 네이티브 런타임(OpenCvSharp5.runtime.*)은 소비자가 플랫폼에 맞게 고르되
-         이 판과 같은 판이어야 한다(어긋나면 첫 연산부터 깨진다 — CvNative.Probe 가 기동 때 가린다).
+         이 판과 같은 판이어야 한다(어긋나면 판 조회는 지나가도 그 뒤 연산에서 깨질 수 있다 — 앱이 기동 때 CvNative.Probe 를 불러 가린다).
          Windows 메타패키지를 묶으면 LGPL ffmpeg 코덱에 더해 GdipExtensions·WpfExtensions 까지 소비자에게 전달되므로
          여기서 정하지 않는다.
          System.Text.Json([JsonIgnore]/[JsonConverter]·번역 json)은 net8.0 인박스를 쓴다 — 명시 참조는 netstandard2.1
@@ -44,7 +44,7 @@
 
   <ItemGroup>
     <!-- Display\ 의 UI 중립 계층(뷰 변환·편집 도형 드래그·렌더 기하)은 아직 internal 이다 — 코어 회귀가 Linux 에서도 시험한다.
-         UI 패키지(CvInspect.Wpf)는 이 소스를 자기 어셈블리에 링크해 쓴다(패키지 사이 internal 의존이 없어 판이 섞여도 안 깨진다). -->
+         UI 패키지(CvInspect.Wpf·CvInspect.Avalonia)는 이 소스를 자기 어셈블리에 링크해 쓴다(패키지 사이 internal 의존이 없어 판이 섞여도 안 깨진다). -->
     <InternalsVisibleTo Include="CvInspect.Tests" />
   </ItemGroup>
 

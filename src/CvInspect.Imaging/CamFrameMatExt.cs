@@ -12,6 +12,7 @@ public static class CamFrameMatExt
     /// 버퍼는 마지막 행까지 <see cref="CamFrame.Stride"/> 바이트를 채워야 한다(<c>Height × Stride</c>) — 모자라면 복사로 바꿔 주지 않고 던진다.
     /// 복사로 넘어가면 받은 쪽이 Mat 에 쓴 값이 프레임에 닿지 않는데, 그것이 버퍼 길이에 따라 말없이 갈리기 때문이다.
     /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="frame"/> 가 null.</exception>
     /// <exception cref="NotSupportedException">채널 수가 정해지지 않은 <see cref="CamPixelFormat"/>.</exception>
     /// <exception cref="ArgumentException"><see cref="CamFrame.Stride"/> 가 한 행(<c>Width × 채널 수</c>)보다 좁거나
     /// <see cref="CamFrame.Pixels"/> 가 <c>Height × Stride</c> 바이트보다 짧다(param <c>frame</c>).</exception>

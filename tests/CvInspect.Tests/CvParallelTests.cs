@@ -133,6 +133,9 @@ public class CvParallelTests
         var serialC = Record.Exception(() => CvCircleFinder.Find(img, co));
         Assert.NotNull(serialL);
         Assert.NotNull(serialC);
+        // 루트 README 가 소비자에게 약속한 형 — 형이 바뀌면(바인딩 판이 다른 예외를 내거나 PixelView 의 해제 검사가 빠지면) 문서도 같이 고친다.
+        Assert.IsType<ObjectDisposedException>(serialL);
+        Assert.IsType<ObjectDisposedException>(serialC);
         try
         {
             CvParallel.MaxThreads = 4;

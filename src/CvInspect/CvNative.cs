@@ -23,7 +23,8 @@ public sealed record CvNativeInfo(
 /// <summary>
 /// 관리 바인딩과 네이티브 OpenCV(OpenCvSharpExtern)의 판 짝 판별. 관리 판은 이 라이브러리가 고정하고 네이티브 런타임 패키지는
 /// 앱이 고르므로 둘이 어긋날 수 있다 — 어긋난 짝은 판 조회처럼 가벼운 호출은 통과해도 그 뒤 연산에서 예외를 내거나
-/// 잡을 수 없는 접근 위반으로 프로세스를 죽일 수 있다.
+/// 잡을 수 없는 접근 위반으로 프로세스를 죽일 수 있다고 보고 이렇게 설계했다(이 저장소에서 어긋난 짝을 실어 재지는 않았다 —
+/// 시험 프로세스에는 짝이 맞는 네이티브만 실리므로, 시험은 판 읽기를 주입해 판정만 본다).
 /// 그래서 앱은 기동 때 OpenCV 의 <b>다른 어떤 호출보다 먼저</b> <see cref="Probe()"/> 를 부르고 <see cref="CvNativeInfo.IsPaired"/> 가
 /// 아니면 OpenCV 를 더 쓰지 않는다. 멈출지·무엇을 보일지는 앱이 정한다 — 여기는 판별만 한다.
 /// <para>한계: 같은 OpenCV 판(앞 세 자리)의 다른 OpenCvSharp 빌드끼리 섞인 것은 가리지 못한다. 그 경우는 배포 쪽에서
@@ -33,7 +34,7 @@ public static class CvNative
 {
     /// <summary>
     /// 판을 대조한다. 던지지 않는다. 네이티브 호출은 <c>Cv2.GetVersionString()</c> <b>하나뿐</b>이다 — 판이 달라도 그 뒤 OpenCV 를
-    /// 더 부르지 않는다(어긋난 짝에서도 판 조회는 정상으로 돌아올 수 있고, 깨지는 것은 그 다음 호출부터다).
+    /// 더 부르지 않는다(어긋난 짝에서도 판 조회는 정상으로 돌아올 수 있고, 깨지는 것은 그 다음 호출부터일 수 있다고 본다 — 형 설명의 범위 참조).
     /// </summary>
     public static CvNativeInfo Probe() => Probe(ManagedVersionOf(typeof(Cv2).Assembly), Cv2.GetVersionString);
 

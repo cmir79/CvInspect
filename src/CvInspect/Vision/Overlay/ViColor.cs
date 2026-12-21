@@ -17,12 +17,14 @@ namespace CvInspect.Vision.Overlay;
 /// 문자열 형식(앞뒤 공백 무시):
 /// <list type="bullet">
 /// <item>표준 색 이름 141개(대소문자 무시) — WPF <c>Colors</c>·Avalonia <c>Colors</c>·System.Drawing 이 같은 이름·같은 값으로 갖는 표
-/// (<c>Transparent</c>, 별칭 <c>Aqua</c>=<c>Cyan</c>·<c>Fuchsia</c>=<c>Magenta</c> 포함). CSS 에만 있는 이름(<c>RebeccaPurple</c>, <c>Grey</c> 철자)은 받지 않는다.</item>
+/// (<c>Transparent</c>, 별칭 <c>Aqua</c>=<c>Cyan</c>·<c>Fuchsia</c>=<c>Magenta</c> 포함). WPF·Avalonia 에 없는 이름(CSS·System.Drawing 에 있는 <c>RebeccaPurple</c>, CSS 의 <c>Grey</c> 철자)은 받지 않는다.</item>
 /// <item><c>#RRGGBB</c> — 불투명.</item>
 /// <item><c>#AARRGGBB</c> — <b>알파가 먼저</b>다(WPF·Avalonia·GDI 순서). CSS 의 <c>#RRGGBBAA</c> 와 반대라 그대로 옮겨 적으면 색이 틀린다.</item>
 /// </list>
 /// <see cref="ToString"/> 은 늘 <c>#AARRGGBB</c> 이고 <see cref="Parse"/> 로 같은 값이 돌아온다. JSON(System.Text.Json·Json.NET)과
 /// <see cref="TypeConverter"/> 는 이 문자열로 읽고 쓴다 — 이전 enum 이름 일곱 개(<c>"Green"</c> 등)도 표준 이름이라 그대로 읽힌다.
+/// 단 이전 enum 을 숫자로 저장한 JSON(문자열 enum 변환기 없이 System.Text.Json 기본값 — 0=Green … 6=Teal)은 읽지 못하고
+/// <see cref="JsonException"/> 을 낸다(문자열이 아닌 토큰은 받지 않는다) — 저장본을 이름이나 <c>#AARRGGBB</c> 로 바꿔 두거나 읽는 쪽에서 숫자를 옮긴다.
 ///
 /// <c>default(ViColor)</c> 는 (0,0,0,0) = <b>투명</b>이다(이전 enum 의 기본값은 Green 이었다). 색을 담는 필드는 명시적으로 초기화한다 —
 /// <see cref="ViOverlayItem.Color"/> 는 Green, 편집 도형은 Yellow 로 초기화돼 있다.
@@ -96,7 +98,7 @@ public readonly record struct ViColor(byte A, byte R, byte G, byte B)
     private static ViColor FromPacked(uint v) => new((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
 
     /// <summary>표준 색 이름 → 0xAARRGGBB. WPF <c>System.Windows.Media.Colors</c> 의 공개 정적 속성 141개와 같은 표다
-    /// (Avalonia <c>Colors</c>·<c>System.Drawing.Color</c> 와 이름·값이 같다 — 시험이 세 플랫폼 표와 양방향으로 대조한다).</summary>
+    /// (Avalonia <c>Colors</c> 와, <c>System.Drawing.Color</c> 와도 <c>RebeccaPurple</c> 하나를 빼면 이름·값이 같다 — 시험이 세 플랫폼 표와 양방향으로 대조한다).</summary>
     internal static readonly IReadOnlyDictionary<string, uint> KnownNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase)
     {
         ["AliceBlue"] = 0xFFF0F8FF,

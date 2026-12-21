@@ -208,7 +208,7 @@ public sealed class ViOverlayRect : ViOverlayItem
     public double Height { get; init; }
     public double AngleDeg { get; init; }
 
-    /// <summary>안쪽 반투명 채움의 불투명도 — 0(기본) = 채움 없음, 1 = 불투명. 채움 색은 이 항목의 <see cref="ViOverlayItem.Color"/> 다.
+    /// <summary>안쪽 반투명 채움의 불투명도 — 0(기본) = 채움 없음, 1 = 색의 알파 그대로(불투명 색이면 불투명). 채움 색은 이 항목의 <see cref="ViOverlayItem.Color"/> 다.
     /// 칸마다 사각 하나를 두고 값의 크기를 진하기로 보이는 열지도(판단 근거 표시 등)용이다.
     ///
     /// 렌더 규칙(화면·그래픽 포함 저장이 이대로 그린다 — 호스트가 자기 렌더러로 같은 그림을 내려면 이대로 그린다):
@@ -241,7 +241,7 @@ public sealed class ViOverlayPoly : ViOverlayItem
     public IReadOnlyList<(double X, double Y)> Points { get; init; } = [];
     public bool IsClosed { get; init; } = true;
 
-    /// <summary>안쪽 반투명 채움의 불투명도 — 0(기본) = 채움 없음, 1 = 불투명. 채움 색은 이 항목의 <see cref="ViOverlayItem.Color"/> 다.
+    /// <summary>안쪽 반투명 채움의 불투명도 — 0(기본) = 채움 없음, 1 = 색의 알파 그대로(불투명 색이면 불투명). 채움 색은 이 항목의 <see cref="ViOverlayItem.Color"/> 다.
     /// <b>닫힌 다각형만 채운다</b> — <see cref="IsClosed"/> 가 false 이거나 점이 3개 미만이면(테두리도 닫히지 않는다) 이 값은 무시된다.
     ///
     /// 렌더 규칙(화면·그래픽 포함 저장이 이대로 그린다 — 호스트가 자기 렌더러로 같은 그림을 내려면 이대로 그린다):
