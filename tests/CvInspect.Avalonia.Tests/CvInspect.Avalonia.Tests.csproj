@@ -33,8 +33,8 @@
          헤드리스 플랫폼으로 서므로 데스크톱 백엔드는 쓰이지 않는다. 화면 VM 은 WPF 데모와 같은 소스라 이 시험이 그 VM 도 덮는다. -->
     <ProjectReference Include="..\..\samples\CvInspect.Demo.Avalonia\CvInspect.Demo.Avalonia.csproj" />
     <!-- 네이티브 런타임은 소비자가 고른다는 계약의 실증 — 시험도 소비자다(Mat 경로 비교에 필요). 빌드하는 OS 의 것만 받는다. -->
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
-    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" Version="4.13.0.20260627" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261220" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="OpenCvSharp5.official.runtime.linux-x64" Version="5.1.0.20261220" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
   </ItemGroup>
 
 </Project>

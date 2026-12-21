@@ -53,9 +53,9 @@ jobs:
           name: nupkg
           path: out/*.nupkg
 
-  # Windows 밖에서도 컴파일되고 실행된다는 계약의 검사 — 유니티(netstandard2.1)와 Linux 소비자가 받는 자산이다.
-  # 패키지 셋은 모든 TFM 을 빌드하고(테스트 프로젝트 참조만으로는 net8.0 한 벌만 선다), 코어 스위트는
-  # OpenCvSharp4.official.runtime.linux-x64 를 물고 실제로 돈다. Avalonia 헤드리스 스위트도 여기서 돈다(Skia 그리기 — 창·GPU 없음).
+  # Windows 밖에서도 컴파일되고 실행된다는 계약의 검사 — Linux 소비자가 받는 자산이다(패키지는 net8.0 단일 대상).
+  # 플랫폼 중립 패키지 셋을 따로 빌드하고, 코어 스위트는
+  # OpenCvSharp5.official.runtime.linux-x64(관리 바인딩과 같은 판)를 물고 실제로 돈다. Avalonia 헤드리스 스위트도 여기서 돈다(Skia 그리기 — 창·GPU 없음).
   # WPF 스위트만 Windows 잡에 남는다.
   portable:
     runs-on: ubuntu-latest
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
-      - name: Build (platform-neutral packages, all TFMs)
+      - name: Build (platform-neutral packages)
         run: |
           dotnet build src/CvInspect/CvInspect.csproj -c Release
           dotnet build src/CvInspect.Imaging/CvInspect.Imaging.csproj -c Release
@@ -79,8 +79,9 @@ jobs:
       # 경로를 못 찾은 것도 실패다 — 빈 경로에 ldd 를 걸면 "not found" 가 안 나와 검사가 통과한 것처럼 보인다.
       - name: Native runtime dependencies
         run: |
-          so=$(find ~/.nuget/packages/opencvsharp4.official.runtime.linux-x64 -name 'libOpenCvSharpExtern.so' | head -1)
+          so=$(find ~/.nuget/packages/opencvsharp5.official.runtime.linux-x64 -name 'libOpenCvSharpExtern.so*' | head -1)
           echo "$so"
+          [ -n "$so" ] || { echo "libOpenCvSharpExtern not found in the package cache"; exit 1; }
           ldd "$so" | grep -i 'not found' && exit 1 || echo "all native dependencies resolved"
           skia=$(find ~/.nuget/packages/skiasharp.nativeassets.linux -path '*/linux-x64/native/libSkiaSharp.so' | head -1)
           hb=$(find ~/.nuget/packages/harfbuzzsharp.nativeassets.linux -path '*/linux-x64/native/libHarfBuzzSharp.so' | head -1)

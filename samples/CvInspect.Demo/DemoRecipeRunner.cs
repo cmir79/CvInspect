@@ -358,5 +358,19 @@ public static class DemoRecipeRunner
     }
 
     /// <summary>툴은 8비트 1채널을 본다 — 불러온 컬러 파일은 여기서 접는다. 반환은 항상 새 Mat(호출자가 dispose).</summary>
-    private static Mat ToGray(Mat frame) => frame.Channels() == 1 ? frame.Clone() : frame.CvtColor(ColorConversionCodes.BGR2GRAY);
+    private static Mat ToGray(Mat frame)
+    {
+        if (frame.Channels() == 1) return frame.Clone();
+        var gray = new Mat();
+        try
+        {
+            Cv2.CvtColor(frame, gray, ColorConversionCodes.BGR2GRAY);
+            return gray;
+        }
+        catch
+        {
+            gray.Dispose();
+            throw;
+        }
+    }
 }

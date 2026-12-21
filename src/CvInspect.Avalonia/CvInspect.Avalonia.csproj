@@ -29,8 +29,8 @@
 
   <ItemGroup>
     <!-- 코어(알고리즘·오버레이·번역 seam) — 같은 솔루션이라 프로젝트 참조. pack 시 CvInspect 패키지
-         의존성으로 변환된다. OpenCvSharp4 관리 어셈블리는 이 참조로 전이되고,
-         네이티브 런타임(OpenCvSharp4.runtime.*)은 여기서 정하지 않는다 — 소비자(앱) 선택. -->
+         의존성으로 변환된다. OpenCvSharp5 관리 어셈블리는 이 참조로 전이되고,
+         네이티브 런타임(OpenCvSharp5.runtime.*, 관리 판과 같은 판)은 여기서 정하지 않는다 — 소비자(앱) 선택. -->
     <ProjectReference Include="..\CvInspect\CvInspect.csproj" />
   </ItemGroup>
 

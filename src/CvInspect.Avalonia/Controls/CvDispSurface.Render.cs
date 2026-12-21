@@ -99,7 +99,7 @@ internal sealed partial class CvDispSurface
             using var wb = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormats.Bgra8888, AlphaFormat.Premul);
             using var fb = wb.Lock();
             rtb.CopyPixels(fb);
-            using var bgra = Mat.FromPixelData(h, w, MatType.CV_8UC4, fb.Address, fb.RowBytes);
+            using var bgra = Mat.WrapPixelData(h, w, MatType.CV_8UC4, fb.Address, fb.RowBytes);
             var bgr = new Mat();
             try
             {

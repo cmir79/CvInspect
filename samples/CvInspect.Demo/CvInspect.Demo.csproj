@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- 네이티브 런타임은 소비자가 고른다는 계약 — 앱이 소비자다. -->
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" />
+    <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261220" />
     <!-- 화면 VM 용 MVVM 툴킷 — 라이브러리 쪽은 이것을 참조하지 않는다(예제의 선택일 뿐). -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>

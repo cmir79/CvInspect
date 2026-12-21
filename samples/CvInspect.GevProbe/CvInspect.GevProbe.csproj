@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <!-- 프레임을 파일로 남기려면 네이티브 런타임이 필요하다 — 소비자가 고르는 것이 규약이라 여기서 고른다. -->
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" />
+    <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261220" />
   </ItemGroup>
 
 </Project>

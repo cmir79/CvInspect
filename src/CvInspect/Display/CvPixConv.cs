@@ -6,11 +6,9 @@
 // 근거(2448×2048 실측, 같은 기계): 프레임워크 내장 변환(Gray8·Bgr24 비트맵을 잠금 해제할 때 변환)은 7.4 / 8.5 ms 에 해제마다
 // 프레임 크기×4 의 비관리 버퍼를 새로 할당하고 그 동안 비트맵 락을 쥐었다. 여기 벡터 경로는 1.9 / 3.5 ms 이고 바이트가 같았다.
 
-#if NET8_0_OR_GREATER
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
-#endif
 using System.Runtime.InteropServices;
 
 namespace CvInspect.Display;
@@ -101,7 +99,6 @@ internal static class CvPixConv
     private static void GrayRow(ReadOnlySpan<byte> src, Span<byte> dst)
     {
         var x = 0;
-#if NET8_0_OR_GREATER
         // 16화소(16바이트) → 64바이트. 각 출력 화소 = (v, v, v, 0) 셔플 + 알파 OR. 셔플 색인 0x80(최상위 비트)은 0 을 낸다(x86·Arm 공통).
         if (Ssse3.IsSupported || AdvSimd.Arm64.IsSupported)
         {
@@ -122,7 +119,6 @@ internal static class CvPixConv
                 (Shuffle(v, i3) | alpha).StoreUnsafe(ref d, o + 48);
             }
         }
-#endif
         if (BitConverter.IsLittleEndian)
         {
             var d32 = MemoryMarshal.Cast<byte, uint>(dst);
@@ -146,7 +142,6 @@ internal static class CvPixConv
     {
         var w = src.Length / 3;
         var x = 0;
-#if NET8_0_OR_GREATER
         // 4화소(12바이트)를 쓰려고 16바이트를 읽는다 — 원본 행 끝을 넘지 않게 뒤에 2화소 이상 남을 때만(x + 6 ≤ w).
         if (Ssse3.IsSupported || AdvSimd.Arm64.IsSupported)
         {
@@ -160,7 +155,6 @@ internal static class CvPixConv
                 (Shuffle(v, idx) | alpha).StoreUnsafe(ref d, (nuint)(x * 4));
             }
         }
-#endif
         if (BitConverter.IsLittleEndian)
         {
             var d32 = MemoryMarshal.Cast<byte, uint>(dst);
@@ -184,10 +178,8 @@ internal static class CvPixConv
         }
     }
 
-#if NET8_0_OR_GREATER
     // 하드웨어 바이트 셔플을 직접 부른다 — 범용 Vector128.Shuffle 은 색인이 상수로 접히지 않으면 소프트웨어 경로로 떨어질 수 있다.
     // 두 명령 모두 범위 밖 색인(0x80)에서 0 을 낸다.
     private static Vector128<byte> Shuffle(Vector128<byte> v, Vector128<byte> idx)
         => Ssse3.IsSupported ? Ssse3.Shuffle(v, idx) : AdvSimd.Arm64.VectorTableLookup(v, idx);
-#endif
 }

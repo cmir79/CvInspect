@@ -10,6 +10,11 @@ namespace CvInspect.Tests;
 public class CvCaliperSampleTests
 {
     // ---------- 참조 구현: 고치기 전 CvCaliper 그대로(글자 그대로 옮긴다 — 고치지 않는다) ----------
+    // 화소 읽기 한 곳만 다르다: 옛 구현의 At<byte>(y, x) 는 원소 형식을 보지 않고 그 원소 주소(Ptr(y, x))의 첫 바이트를
+    // 읽었는데, OpenCvSharp5 5.1.0.20261220 의 At<T> 는 원소 형식이 T 와 다르면 던진다(이 시험의 8UC3·16UC1 입력에서 실측).
+    // 그래서 옛 At<byte> 가 읽던 주소를 Ptr 로 그대로 읽는다 — 표본마다 네이티브를 부르는 것도 옛 구현과 같다.
+
+    private static byte OldAtByte(Mat img, int y, int x) => System.Runtime.InteropServices.Marshal.ReadByte(img.Ptr(y, x));
 
     private static double? RefSampleBilinear(Mat img, double x, double y)
     {
@@ -18,10 +23,10 @@ public class CvCaliperSampleTests
         var y0 = (int)y;
         var fx = x - x0;
         var fy = y - y0;
-        double v00 = img.At<byte>(y0, x0);
-        double v01 = img.At<byte>(y0, x0 + 1);
-        double v10 = img.At<byte>(y0 + 1, x0);
-        double v11 = img.At<byte>(y0 + 1, x0 + 1);
+        double v00 = OldAtByte(img, y0, x0);
+        double v01 = OldAtByte(img, y0, x0 + 1);
+        double v10 = OldAtByte(img, y0 + 1, x0);
+        double v11 = OldAtByte(img, y0 + 1, x0 + 1);
         return v00 * (1 - fx) * (1 - fy) + v01 * fx * (1 - fy) + v10 * (1 - fx) * fy + v11 * fx * fy;
     }
 
