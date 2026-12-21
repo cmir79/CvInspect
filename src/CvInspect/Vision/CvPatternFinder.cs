@@ -1138,7 +1138,8 @@ public static class CvPatternFinder
         using var result = new Mat();
         Cv2.MatchTemplate(search, rot, result, TemplateMatchModes.CCoeffNormed, rotMask);
 
-        // 소독 — 발산 값 무효화. 이 OpenCV 빌드는 마스크 하 에너지 0 위치에 ±∞ 를 반환한다(실측).
+        // 소독 — 발산 값 무효화. 마스크 아래 분산이 0 인 창은 정규화 상관이 정의되지 않아 NaN 이나 ±∞ 가 된다 — 어느 쪽이
+        // 나오는지는 OpenCV 판마다 다르다. InRange 가 셋을 다 거른다(회귀 CvPatternFlatWindowTests).
         // 정규화 스코어의 이론 범위는 [-1,1] 이지만 완전 일치 위치의 부동소수 오버슈트(1+ε)를
         // 제외하면 안 되므로 밴드는 ±1.5 로 여유 있게 — 보고 스코어는 아래에서 1 로 클램프.
         using var valid = new Mat();
