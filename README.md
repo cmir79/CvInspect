@@ -170,14 +170,18 @@ Choosing the runtime is deliberately left to you; see
 the array without copying, or `Mat.CopyFromPixelData` for an independent copy. `CamFrame.AsMat()`
 now throws `ArgumentException` (parameter `frame`) when `Stride` is narrower than a row or
 `Pixels` is shorter than `Height × Stride` — it never falls back to a copy, because a copy would
-silently stop writes through the `Mat` from reaching the frame. Interpolated outputs
+silently stop writes through the `Mat` from reaching the frame. A `CamPixelFormat` value outside the
+defined three now throws `NotSupportedException` instead of being read as four channels.
+`GevFrameConv` still accepts a buffer whose last row lacks its padding, but now copies it once into a
+full `Height × Stride` array (and owns that copy) so the frame can be wrapped; full buffers are owned as
+before, without a copy. Interpolated outputs
 (`WarpAffine`, `WarpPolar`) are not byte-identical between the two OpenCV releases (the test suite's
 drift canary pins them; the size of the difference is not characterized here) — re-check
 tolerances that were tuned against exact values.
 Two binding changes surface in consumer code rather than in this library: the `Mat.CvtColor(...)`
-extension method is gone (call `Cv2.CvtColor`; this one fails at compile time), and `Mat.At<T>` /
-`Get<T>` now throw when `T` does not match the element type (seen on 5.1.0.20261220 with `At<byte>` on
-`CV_8UC3` and `CV_16UC1`) — OpenCvSharp4 read the first bytes silently. The second one passes the
+extension method is gone (call `Cv2.CvtColor`; this one fails at compile time), and `Mat.At<T>` now
+throws when `T` does not match the element type (seen on 5.1.0.20261220 with `At<byte>` on `CV_8UC3`
+and `CV_16UC1`) — OpenCvSharp4 read the first bytes silently. The second one passes the
 build and fails on the first frame, so search for `At<` on multi-channel or 16-bit `Mat`s and read them
 with a matching `T` or through `Ptr`.
 
