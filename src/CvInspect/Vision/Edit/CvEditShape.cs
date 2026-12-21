@@ -11,7 +11,8 @@ public abstract class CvEditShape
 {
     public event EventHandler? Changed;
 
-    public ViOverlayColor Color { get; init; } = ViOverlayColor.Yellow;
+    /// <summary>도형의 선·핸들·라벨 색(<see cref="ViColor"/> — ARGB). 기본 <see cref="ViColor.Yellow"/>. 알파가 255 미만이면 반투명으로 그린다.</summary>
+    public ViColor Color { get; init; } = ViColor.Yellow;
 
     /// <summary>도형 식별 라벨 (예: "Train", "Search") — 도형 근처에 소형 표기. 빈 문자열 = 미표기.</summary>
     public string Label { get; init; } = "";

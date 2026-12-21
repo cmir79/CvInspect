@@ -5,30 +5,28 @@ using CvInspect.Vision.Overlay;
 
 namespace CvInspect.Display;
 
-/// <summary>칠할 색 — 오버레이 이름 색이거나 ARGB. 이름 색의 실제 값은 어댑터가 정한다(어두운 Green/Teal 등 UI 쪽 선택).</summary>
-/// <remarks>record struct 인 이유: 어댑터가 펜을 (색, 굵기, 점선) 으로 사전에 묶어 나눠 쓴다. 평범한 struct 는 기본 Equals 가
-/// 리플렉션으로 돌아(빈 바이트가 있는 Nullable 필드 때문에 비트 비교 지름길도 꺼진다) 조회 한 번에 424 B·약 0.7 µs 를 썼다
-/// (.NET 10.0.13 실측, 편집 원 하나가 선분 75개라 한 그리기에 75번).</remarks>
+/// <summary>칠할 색 — ARGB. 어댑터는 이 값을 그대로 그린다(이름→값 표가 없다 — 오버레이 색 <see cref="ViColor"/> 도 ARGB 로 온다).</summary>
+/// <remarks>record struct 인 이유: 어댑터가 펜·브러시를 색으로 사전에 묶어 나눠 쓴다. 평범한 struct 는 기본 Equals 가
+/// 리플렉션으로 돌아 조회 한 번에 424 B·약 0.7 µs 를 썼다(.NET 10.0.13 실측 — 그때는 Nullable 필드가 있었다, 편집 원 하나가 선분 75개라 한 그리기에 75번).</remarks>
 internal readonly record struct ViPaint
 {
-    internal ViOverlayColor? Named { get; }
     internal byte A { get; }
     internal byte R { get; }
     internal byte G { get; }
     internal byte B { get; }
 
-    private ViPaint(ViOverlayColor? named, byte a, byte r, byte g, byte b)
+    private ViPaint(byte a, byte r, byte g, byte b)
     {
-        Named = named;
         A = a;
         R = r;
         G = g;
         B = b;
     }
 
-    internal static ViPaint Of(ViOverlayColor color) => new(color, 0, 0, 0, 0);
+    /// <summary>오버레이·편집 도형 색 그대로 — <c>Of(c) == Argb(c.A, c.R, c.G, c.B)</c>.</summary>
+    internal static ViPaint Of(ViColor color) => new(color.A, color.R, color.G, color.B);
 
-    internal static ViPaint Argb(byte a, byte r, byte g, byte b) => new(null, a, r, g, b);
+    internal static ViPaint Argb(byte a, byte r, byte g, byte b) => new(a, r, g, b);
 }
 
 /// <summary>선 — 색·굵기(DIP)·점선 여부.</summary>
@@ -87,8 +85,8 @@ internal sealed class ViPrimFill(ViPaint paint, (double X, double Y)[] points) :
     internal (double X, double Y)[] Points { get; } = points;
 }
 
-/// <summary>반투명 채움 영역(외곽선 없음) — 오버레이 사각·닫힌 다각형의 <c>FillOpacity</c>. 색은 <see cref="Paint"/>(이름 색이면 어댑터의 그 색),
-/// 알파는 <see cref="Alpha"/> 를 곱한다(이름 색은 불투명이라 그대로 이 값이 된다). 점은 앞 <see cref="Count"/> 개이고 마지막 점에서 첫 점으로 닫는다.
+/// <summary>반투명 채움 영역(외곽선 없음) — 오버레이 사각·닫힌 다각형의 <c>FillOpacity</c>. 색은 <see cref="Paint"/>,
+/// 알파는 색의 알파에 <see cref="Alpha"/>/255 를 곱한다 — <c>(Paint.A × Alpha + 127) / 255</c>(불투명 색이면 그대로 이 값이 된다). 점은 앞 <see cref="Count"/> 개이고 마지막 점에서 첫 점으로 닫는다.
 /// 스스로 교차하면 짝홀 규칙(even-odd)으로 칠한다 — 두 UI 의 기본 채움 규칙이 갈릴 수 있어 어댑터가 명시한다.
 /// 점 배열은 바로 뒤 테두리 경로와 <b>같은 배열</b>일 수 있다(다각형은 풀에서 빌린 배열) — 풀 반환은 그 경로가 맡으므로 이 프리미티브는 돌려주지 않는다.</summary>
 internal sealed class ViPrimTint(ViPaint paint, byte alpha, (double X, double Y)[] points, int count) : ViPrim

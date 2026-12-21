@@ -185,7 +185,6 @@ public static class UsbCamId
     // ---- Linux: sysfs + udev. 순번 문제가 애초에 없다 — OpenCV 를 장치 경로(/dev/videoN)로 연다.
     //      VID/PID 는 device/modalias("usb:v046Dp082D…")에서, 인스턴스 식별자는 /dev/v4l/by-id 이름(시리얼 포함)에서.
 
-#if NET6_0_OR_GREATER
     internal static IReadOnlyList<UsbCamInfo> EnumerateLinux(string sysRoot, string byIdRoot, string devRoot)
     {
         var list = new List<UsbCamInfo>();
@@ -225,11 +224,6 @@ public static class UsbCamId
         }
         return list;
     }
-#else
-    internal static IReadOnlyList<UsbCamInfo> EnumerateLinux(string sysRoot, string byIdRoot, string devRoot)
-        => throw new PlatformNotSupportedException(
-            "Linux camera identification needs the net6.0-or-later asset (symlink resolution); the netstandard2.1 build cannot enumerate /dev/v4l/by-id.");
-#endif
 
     private static int NodeNumber(string dir)
         => int.TryParse(Path.GetFileName(dir).Substring("video".Length), out var n) ? n : -1;

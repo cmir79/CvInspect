@@ -24,12 +24,14 @@ machine-vision toolkit, based on [OpenCvSharp](https://github.com/shimat/opencvs
 dotnet add package CvInspect.Wpf
 ```
 
-This package references only the managed assemblies (`CvInspect` → `OpenCvSharp4`). **Pick a native
-OpenCV runtime yourself** in the application project, e.g.:
+This package references only the managed assemblies (`CvInspect` → `OpenCvSharp5`). **Pick a native
+OpenCV runtime yourself** in the application project, at the same version as the managed binding, e.g.:
 
 ```
-dotnet add package OpenCvSharp4.runtime.win
+dotnet add package OpenCvSharp5.runtime.win --version 5.1.0.20261220
 ```
+
+Check the pair at startup with `CvNative.Probe()` before any other OpenCV call (see the root README).
 
 ## Quick start
 
@@ -49,7 +51,7 @@ dotnet add package OpenCvSharp4.runtime.win
 | Property | Type | Meaning |
 |---|---|---|
 | `Frame` | `Mat` or `ICvPixelSource` | Frame to display — a `Mat` is copied on assignment, an `ICvPixelSource` (e.g. `CamFrame` from CvInspect.Imaging) is held by reference. `null` shows a placeholder. Auto-fits when the frame dimensions change and when the display area is resized — a resize replaces a manual zoom. Hiding and showing the control (a tab switch, a collapsed parent) is not a resize: the zoom is kept unless the size changed while it was hidden — call `FitToView()` to return to the fit. |
-| `Overlay` | `ViOverlay` | Result graphics (segments, labels, rects, polylines); replace the reference to refresh. Lines are drawn at a screen-fixed width, independent of zoom: 2 for segments and rects, 1.2 for polylines (device-independent pixels). An item's `StrokeScale` multiplies that width (and a segment's end arrow), so one item, such as an NG box, can be made bolder; zero, negative, NaN and infinity draw as `1.0`, and other values are clamped to 0.25–50. Rects are drawn as one closed outline, so a bold box keeps full corners. Labels ignore it. A rect's or closed polygon's `FillOpacity` (0–1, default 0) draws a translucent fill in the item's colour under its unchanged outline — the rule (NaN and negative values mean 0 and values above 1 mean 1, then alpha = `Math.Round(v × 255, MidpointRounding.AwayFromZero)`; fill first; fill area = the outline's centre path) is in the core [README](https://github.com/cmir79/CvInspect#readme) and on the property; it follows `ClipOverlayToImage`, the 👁 hide toggle and `RenderWithOverlay` like the rest of the overlay. |
+| `Overlay` | `ViOverlay` | Result graphics (segments, labels, rects, polylines); replace the reference to refresh. Lines are drawn at a screen-fixed width, independent of zoom: 2 for segments and rects, 1.2 for polylines (device-independent pixels). An item's `StrokeScale` multiplies that width (and a segment's end arrow), so one item, such as an NG box, can be made bolder; zero, negative, NaN and infinity draw as `1.0`, and other values are clamped to 0.25–50. Rects are drawn as one closed outline, so a bold box keeps full corners. Labels ignore it. Each item is drawn in its `Color` (`ViColor`, ARGB, since 0.37); a colour alpha below 255 draws its lines, boxes and text translucent. A rect's or closed polygon's `FillOpacity` (0–1, default 0) draws a translucent fill in the item's colour under its unchanged outline — the rule (NaN and negative values mean 0 and values above 1 mean 1, then alpha = `Math.Round(v × 255, MidpointRounding.AwayFromZero)` multiplied by the colour alpha as `(Color.A * alpha + 127) / 255`; fill first; fill area = the outline's centre path) is in the core [README](https://github.com/cmir79/CvInspect#readme) and on the property; it follows `ClipOverlayToImage`, the 👁 hide toggle and `RenderWithOverlay` like the rest of the overlay. |
 | `ClipOverlayToImage` | `bool` | Clip `Overlay` to the drawn image (default `false`: graphics run to the edge of the display area, so a label on the image border stays readable where the fit leaves a margin on that side). Turn it on where a cut-out is shown (`ViOverlay.CropTo`) — otherwise geometry crossing the cut and items outside it are drawn in the margin, as if the image went on. With it on, items are cut at the image edge; label text keeps its screen size, so the smaller the image is drawn, the more of an edge label is lost. Two things are not clipped to the image: the corner summary HUD (`ViOverlayLabel.IsHud`), whose lines would otherwise vanish on a small cut-out, and `Shapes`, whose edge handles must stay grabbable. |
 | `OverlayLabelScale` | `double` | Text size multiplier for `Overlay` labels on this control only (default `1.0`). Use it to enlarge result text on one screen (an operator view seen from a distance) without copying the overlay that history and other screens share. Only the text size changes: the anchor and alignment stay, and the label's background box follows the text. The corner summary HUD (`ViOverlayLabel.IsHud` with a corner alignment — the same test `ClipOverlayToImage` and `ViOverlay.CropTo` use), shapes and lines, and the name tags of `Shapes` keep their size. Zero, negative, NaN and infinity are rejected: set from code they throw `ArgumentException`; produced by a binding they leave the default `1.0` (only the WPF binding trace says so). |
 | `Shapes` | `IReadOnlyList<CvEditShape>` | Editable teaching shapes; drag edits raise `Changed` immediately. A resizable rect has corner handles and, drawn as a slightly thicker middle stretch of each side (at most 24 device-independent px long), side handles that move that one side only, by the distance dragged — along the rect's own axes, so a rotated rect keeps its angle; the opposite side stays put. A side handle is left out when the side is shorter than 21 device-independent px on screen or its middle is within a corner handle's reach. Corner and rotation handles of every shape come first; a side handle then loses to the body of a smaller shape under the pointer (a search box around a train box), and of two sides in reach the nearer one is taken. The control subscribes to each shape's `Changed` only while it is loaded (attached on `Loaded`, released on `Unloaded`), so a long-lived shape list never keeps a discarded control alive. |
@@ -160,8 +162,8 @@ time) and falls back to fixed colors otherwise.
 `CvProp…RowVm` rows, `CvPropRowBldr` and the four `CvProp…Evt` records moved from this package into
 `CvInspect` with the same names and namespace. This package forwards them, so code and XAML built
 against 0.33 keep working — but raise both packages together. A core-only or non-WPF host can build
-the same rows itself with `CvPropRowBldr.Build`. The builder is reflection-based, so under IL2CPP
-managed stripping keep the option types (for example with `link.xml`), or rows silently go missing.
+the same rows itself with `CvPropRowBldr.Build`. The builder is reflection-based, so if you trim the
+application, keep the option types, or rows silently go missing.
 
 The editor follows `PropertyChanged` through a weak subscription: a dropped editor never keeps the
 POCO's rows alive. What is left on the source after its rows are collected is one small bridge
@@ -264,9 +266,10 @@ image area shows the control's own `Background` (`#2A2A2A` unless the host set i
 0.34. The no-image text defaults to `#9E9E9E`, which reads on both but is faint on a very light
 background (about 2.1:1 on `#E6E6E6`) — set `PlaceholderForegroundKey` alongside. That one takes a
 `SolidColorBrush` only (its `Opacity` multiplies the alpha), because the text is drawn from the core
-draw list's ARGB color; any other brush type keeps the default and logs a warning. The named overlay
-colors were chosen against a dark view — a host that lightens the view should choose its overlay
-colors to match.
+draw list's ARGB color; any other brush type keeps the default and logs a warning. The default overlay
+colors (the seven static `ViColor` colors) were chosen against a dark view — a host that lightens the view should choose its overlay
+colors to match; overlay items take any `ViColor` (ARGB: `ViColor.FromArgb`, `WithAlpha`, or `ViColor.Parse` / `ParseOr` for the
+141 standard names, `#RRGGBB` and alpha-first `#AARRGGBB`) — see the core [README](https://github.com/cmir79/CvInspect#readme).
 
 Toolbar accent colors use the host theme's `PrimaryBrush` / `SuccessBrush` / `DangerBrush` resource
 keys when present, and `CvPropEditCtrl` uses `SecondaryTextBrush` / `PrimaryBrush`; both fall back to

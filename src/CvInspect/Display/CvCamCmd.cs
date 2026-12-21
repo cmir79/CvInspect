@@ -61,20 +61,7 @@ internal static class CvCamCmd
     /// <summary>처음 경고하는 인스턴스면 표에 넣고 true. 같은 명령을 여러 스레드가 동시에 물어도 한 번만 true 다(표가 원자적으로 넣는다).</summary>
     private static bool TryMarkWarned(ICommand cmd, object firstThrow)
     {
-#if NET
         return _throwWarned.TryAdd(cmd, firstThrow);
-#else
-        // netstandard2.1 의 표에는 TryAdd 가 없다 — Add 가 이미 있는 키에 던지는 것으로 같은 원자성을 얻는다.
-        try
-        {
-            _throwWarned.Add(cmd, firstThrow);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-#endif
     }
 
     /// <summary>버튼 활성 — 명령이 없으면 살아 있고(종전대로), 있으면 <see cref="CanRun"/>.</summary>

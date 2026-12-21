@@ -130,7 +130,13 @@ extension will call you instead. There are two such things:
 `CamFrame` is a GC-owned `byte[]` holder — **there is no lifetime contract**: keep it,
 queue it, or post it to a UI dispatcher as-is. `AsMat()` wraps the pixel buffer without
 copying (disposing the view only unpins; the pixels stay valid), so running CvInspect
-tools costs no conversion. Sources materialize one buffer per frame; frames already have
+tools costs no conversion. It requires `Pixels` to hold `Height × Stride` bytes — padding after the
+last row included — and `Stride` to fit a row; otherwise it throws `ArgumentException` (parameter
+`frame`) instead of silently falling back to a copy that would no longer share writes with the frame.
+A `CamPixelFormat` value outside Mono8/Bgr24/Bgra32 throws `NotSupportedException` rather than being
+read with a guessed channel count.
+The built-in sources always publish full buffers (the GigE converter pads a buffer that is short only
+by the last row's padding). Sources materialize one buffer per frame; frames already have
 `CamOpt.Flip` / `Rotation` applied.
 
 `Crop(x, y, width, height)` returns a new frame for a region — a copy with a tight stride that keeps
@@ -162,8 +168,8 @@ ids. `UsbCamId.Enumerate()` gives you the same list programmatically. `UserSetti
 
 | OS | How | Verified |
 |---|---|---|
-| Windows | SetupAPI enumeration of `KSCATEGORY_VIDEO`; the enumeration position is the OpenCV index | **Verified** on a Windows 11 PC with two cameras of different models (built-in + external): the enumeration position matched the OpenCV index for the ANY, DSHOW and MSMF backends alike, and opening by VID/PID returned the right camera. The code it was ported from also ran on a two-webcam production line. Not yet exercised: identical models (instance-id path), hot re-plug |
-| Linux | `/sys/class/video4linux` + `device/modalias` for VID/PID, `/dev/v4l/by-id` for the instance; opens by `/dev/videoN` path, so ordering never matters | **Not run on hardware** — only a synthetic-sysfs regression. `net8.0` asset only (symlink resolution) |
+| Windows | SetupAPI enumeration of `KSCATEGORY_VIDEO`; the enumeration position is the OpenCV index | **Verified** on a Windows 11 PC with two cameras of different models (built-in + external): the enumeration position matched the OpenCV index for the ANY, DSHOW and MSMF backends alike, and opening by VID/PID returned the right camera. The same enumeration approach has also run on a two-webcam production line (with the OpenCV 4.x runtime). Not yet exercised: identical models (instance-id path), hot re-plug |
+| Linux | `/sys/class/video4linux` + `device/modalias` for VID/PID, `/dev/v4l/by-id` for the instance; opens by `/dev/videoN` path, so ordering never matters | **Not run on hardware** — only a synthetic-sysfs regression |
 | macOS | — | **Unsupported**: `Enumerate()` throws; use `VideoSource` with an index |
 
 ## Vendor adapters
@@ -194,10 +200,12 @@ Proprietary SDK assemblies stay out of this package by design.
 
 ## Targets
 
-`netstandard2.1` and `net8.0`. Depends on `CvInspect` (managed `OpenCvSharp4` flows
-transitively); **the native OpenCV runtime is chosen by the consuming application** —
-`VideoCaptureCam` additionally needs the `videoio` backend for your source type
-(the Windows runtime bundles it).
+`net8.0`. Depends on `CvInspect` (managed `OpenCvSharp5` flows
+transitively); **the native OpenCV runtime is chosen by the consuming application**, at the same
+version as the managed binding — call `CvNative.Probe()` once at startup, before any other OpenCV
+call (opening a camera included), and stop if `IsPaired` is false. `VideoCaptureCam` additionally
+needs the `videoio` backend for your source type (the Windows runtime `OpenCvSharp5.runtime.win`
+bundles it).
 
 ## Versions
 

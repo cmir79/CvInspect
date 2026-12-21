@@ -16,7 +16,7 @@ namespace CvInspect;
 /// Resolver 가 모르는 키에 null 대신 대체 문자열을 돌려주면 내장 폴백과 누락 진단이 조용히 죽는다.
 /// 값은 캐시하지 않는다 — 언어 전환은 다음 조회부터 반영된다. 조회가 그릴 때만 일어나는 화면(무이미지 안내처럼 다음 그리기가
 /// 언제 올지 모르는 것)은 그것만으로는 옛 언어로 남으므로, <see cref="Changed"/> 를 듣고 다시 그린다.
-/// 적재는 리더 기반(<see cref="JsonDocument"/>)이라 리플렉션 직렬화가 없는 런타임(IL2CPP 등)에서도 동작한다.
+/// 적재는 리더 기반(<see cref="JsonDocument"/>)이라 리플렉션 직렬화를 쓰지 않는다(트리밍·AOT 에서도 그대로 동작한다).
 /// </summary>
 public static class CvLoc
 {

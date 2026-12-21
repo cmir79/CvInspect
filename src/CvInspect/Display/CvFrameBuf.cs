@@ -153,12 +153,11 @@ internal sealed class CvFrameBuf
     }
 
     /// <summary>표시 픽셀 → 새 Mat 복원 (파일 저장용) — 프레임이 없으면 null. dispose 는 호출자 책임.
-    /// 행 끝 패딩이 있어도(공급자 경로) Clone 이 연속 Mat 으로 접는다.</summary>
+    /// 행 끝 패딩이 있어도(공급자 경로) 복사 API 가 연속 Mat 으로 접는다 — 감싼 뒤 Clone 하지 않고 복사 한 번이다.</summary>
     internal Mat? SnapMat()
     {
         if (Pixels is null || Width == 0) return null;
         var type = Channels switch { 1 => MatType.CV_8UC1, 3 => MatType.CV_8UC3, _ => MatType.CV_8UC4 };
-        using var view = Mat.FromPixelData(Height, Width, type, Pixels, Stride);   // 무복사 래핑 — dispose 는 핀 해제
-        return view.Clone();
+        return Mat.CopyFromPixelData(Height, Width, type, Pixels, Stride);
     }
 }

@@ -123,7 +123,7 @@ public sealed class CvFindCircleOpt : INotifyPropertyChanged, ICvShapeSource
     /// <see cref="EditShapeSync"/> 가 도형을 다시 맞춘다 — Set 이 Changed 를 되쏴 되쓰기와 화면 갱신까지 이어진다.</summary>
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
-        var arc = new CvEditArc { Color = ViOverlayColor.Yellow, Label = "Circle" };
+        var arc = new CvEditArc { Color = ViColor.Yellow, Label = "Circle" };
         arc.Set(CenterX, CenterY, Radius, AngleStartDeg, AngleSpanDeg);
         arc.Changed += (_, _) =>
         {
@@ -227,23 +227,54 @@ public static class CvCircleFinder
         var startRad = opt.AngleStartDeg * Math.PI / 180.0;
         var spanRad = opt.AngleSpanDeg * Math.PI / 180.0;
 
-        var pts = new List<(double X, double Y)>();
-        for (var i = 0; i < count; i++)
+        var degree = CvParallel.CaliperDegree(CvParallel.MaxThreads, count, opt.SearchLength, opt.ProjectionLength);
+        List<(double X, double Y)> pts;
+        if (degree > 1)
         {
-            var theta = startRad + spanRad * (i + 0.5) / count;
-            var radX = Math.Cos(theta);    // 프로파일(+s) 축 — 반경 바깥
-            var radY = Math.Sin(theta);
-            var tanX = -radY;              // 투영(평균) 축 — 접선
-            var tanY = radX;
+            // 병렬 판(CvParallel.MaxThreads) — 옵션은 루프 전에 한 번 읽는다(캘리퍼마다 다른 값을 보지 않게). 점은 번호순.
+            var searchLength = opt.SearchLength;
+            var projectionLength = opt.ProjectionLength;
+            var polarity = opt.Polarity;
+            var contrastThreshold = opt.ContrastThreshold;
+            var edgeSelect = opt.EdgeSelect;
+            pts = CvParallel.CollectCaliperPoints(count, degree, i =>
+            {
+                var theta = startRad + spanRad * (i + 0.5) / count;
+                var radX = Math.Cos(theta);    // 프로파일(+s) 축 — 반경 바깥
+                var radY = Math.Sin(theta);
+                var tanX = -radY;              // 투영(평균) 축 — 접선
+                var tanY = radX;
 
-            var cx = centerX + radius * radX;
-            var cy = centerY + radius * radY;
+                var cx = centerX + radius * radX;
+                var cy = centerY + radius * radY;
 
-            var hit = CvCaliper.DetectEdge(img, cx, cy, radX, radY, tanX, tanY,
-                opt.SearchLength, opt.ProjectionLength, opt.Polarity, opt.ContrastThreshold, opt.EdgeSelect);
-            if (hit is null) continue;
+                var hit = CvCaliper.DetectEdge(img, cx, cy, radX, radY, tanX, tanY,
+                    searchLength, projectionLength, polarity, contrastThreshold, edgeSelect);
+                if (hit is null) return null;
 
-            pts.Add((cx + radX * hit.Value.S, cy + radY * hit.Value.S));
+                return (cx + radX * hit.Value.S, cy + radY * hit.Value.S);
+            });
+        }
+        else
+        {
+            pts = new List<(double X, double Y)>();
+            for (var i = 0; i < count; i++)
+            {
+                var theta = startRad + spanRad * (i + 0.5) / count;
+                var radX = Math.Cos(theta);    // 프로파일(+s) 축 — 반경 바깥
+                var radY = Math.Sin(theta);
+                var tanX = -radY;              // 투영(평균) 축 — 접선
+                var tanY = radX;
+
+                var cx = centerX + radius * radX;
+                var cy = centerY + radius * radY;
+
+                var hit = CvCaliper.DetectEdge(img, cx, cy, radX, radY, tanX, tanY,
+                    opt.SearchLength, opt.ProjectionLength, opt.Polarity, opt.ContrastThreshold, opt.EdgeSelect);
+                if (hit is null) continue;
+
+                pts.Add((cx + radX * hit.Value.S, cy + radY * hit.Value.S));
+            }
         }
 
         if (pts.Count < 3) return null;

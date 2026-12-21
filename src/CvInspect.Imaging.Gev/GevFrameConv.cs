@@ -14,7 +14,9 @@ public static class GevFrameConv
     /// 화소 → <see cref="CamFrame"/>.
     /// </summary>
     /// <param name="pixels">풀린 화소. 변환이 필요 없는 배치(Mono8·Bgr24·Bgra32)에서는 <b>이 배열을 그대로 소유</b>하므로,
-    /// 재사용 버퍼가 아니라 갓 만든 배열을 넘겨야 한다.</param>
+    /// 재사용 버퍼가 아니라 갓 만든 배열을 넘겨야 한다. 마지막 행 뒤 패딩만 빠진 버퍼(<c>(height−1)×stride + 행 바이트</c> 이상
+    /// <c>height×stride</c> 미만)는 받되 <c>height×stride</c> 짜리 새 배열로 옮긴다 — 그대로 소유하는 배치(Mono8·Bgr24·Bgra32)에서는
+    /// 넘겨받은 배열 대신 그 새 배열을 소유하고, 변환하는 배치(Bayer·Rgb·Rgba·8비트 넘는 Mono)에서는 변환 입력으로만 쓴다.</param>
     /// <param name="width">화소 단위 가로 크기.</param>
     /// <param name="height">화소 단위 세로 크기.</param>
     /// <param name="stride">행 바이트 수 — 장치가 행 끝을 채우면 가로×바이트/화소보다 클 수 있다.
@@ -54,6 +56,19 @@ public static class GevFrameConv
                 $"Pixel buffer is too small: {pixels.Length} bytes for {width}x{height} {layout}/{significantBits}bit at stride {stride} (needs {need}). Are the pixels still packed?",
                 nameof(pixels));
 
+        // 마지막 행 뒤 패딩만 빠진 버퍼는 받되, 여기서 Height × Stride 로 한 번 늘려 둔다. 무복사 래핑(Mat.WrapPixelData·
+        // CamFrame.AsMat)은 마지막 행에도 Stride 바이트를 요구해 그런 버퍼를 거절하고, 표시 계층도 Stride × Height 보다 짧은
+        // 프레임을 버린다 — 늘리지 않으면 받아 놓고 아무도 못 쓰는 프레임을 발행하게 된다.
+        // 그대로 소유하는 배치에서는 이 경우에만 넘겨받은 배열 대신 새 배열을 소유한다(꽉 찬 버퍼는 종전대로 그대로 소유한다).
+        // 변환하는 배치는 어느 쪽이든 FromMat 이 새로 복사하므로 이 배열은 변환 입력으로만 쓰인다.
+        var full = (long)stride * height;
+        if (pixels.Length < full)
+        {
+            var padded = new byte[full];
+            Buffer.BlockCopy(pixels, 0, padded, 0, pixels.Length);
+            pixels = padded;
+        }
+
         switch (layout)
         {
             case GevPixelLayout.Mono:
@@ -69,7 +84,7 @@ public static class GevFrameConv
                 var pattern = bayer ?? throw new ArgumentNullException(
                     nameof(bayer), "A Bayer layout needs the pattern of the transmitted image.");
                 using var src = significantBits <= 8
-                    ? Mat.FromPixelData(height, width, MatType.CV_8UC1, pixels, stride)
+                    ? Mat.WrapPixelData(height, width, MatType.CV_8UC1, pixels, stride)
                     : DownShift(pixels, width, height, stride, significantBits);
                 using var dst = new Mat();
                 Cv2.CvtColor(src, dst, DemosaicCode(pattern, toMono));
@@ -84,7 +99,7 @@ public static class GevFrameConv
 
             case GevPixelLayout.Rgb:
             {
-                using var src = Mat.FromPixelData(height, width, MatType.CV_8UC3, pixels, stride);
+                using var src = Mat.WrapPixelData(height, width, MatType.CV_8UC3, pixels, stride);
                 using var dst = new Mat();
                 Cv2.CvtColor(src, dst, ColorConversionCodes.RGB2BGR);
                 return CamFrame.FromMat(dst, deviceTimestamp);
@@ -92,7 +107,7 @@ public static class GevFrameConv
 
             case GevPixelLayout.Rgba:
             {
-                using var src = Mat.FromPixelData(height, width, MatType.CV_8UC4, pixels, stride);
+                using var src = Mat.WrapPixelData(height, width, MatType.CV_8UC4, pixels, stride);
                 using var dst = new Mat();
                 Cv2.CvtColor(src, dst, ColorConversionCodes.RGBA2BGRA);
                 return CamFrame.FromMat(dst, deviceTimestamp);
@@ -134,7 +149,7 @@ public static class GevFrameConv
     {
         if (significantBits is < 9 or > 16)
             throw new NotSupportedException($"Unsupported bit depth: {significantBits}");
-        using var src = Mat.FromPixelData(height, width, MatType.CV_16UC1, pixels, stride);
+        using var src = Mat.WrapPixelData(height, width, MatType.CV_16UC1, pixels, stride);
         var dst = new Mat();
         src.ConvertTo(dst, MatType.CV_8UC1, 1.0 / (1 << (significantBits - 8)));
         return dst;

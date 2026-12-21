@@ -261,7 +261,7 @@ public sealed class CvPatternOpt : INotifyPropertyChanged, ICvShapeSource
 
         if (TrainShape == CvTrainShape.Circle)
         {
-            var circle = new CvEditCircle { Color = ViOverlayColor.Yellow, Label = "Train" };
+            var circle = new CvEditCircle { Color = ViColor.Yellow, Label = "Train" };
             circle.Set(TrainCircleX, TrainCircleY, TrainCircleR);
             circle.Changed += (_, _) =>
             {
@@ -273,7 +273,7 @@ public sealed class CvPatternOpt : INotifyPropertyChanged, ICvShapeSource
         }
         else
         {
-            var train = new CvEditRect { Color = ViOverlayColor.Yellow, Label = "Train", IsRotatable = true };
+            var train = new CvEditRect { Color = ViColor.Yellow, Label = "Train", IsRotatable = true };
             train.Set(TrainX, TrainY, TrainW, TrainH);
             train.AngleDeg = TrainAngleDeg;
             train.Changed += (_, _) =>
@@ -290,7 +290,7 @@ public sealed class CvPatternOpt : INotifyPropertyChanged, ICvShapeSource
         if (UseSearchRegion)
         {
             // 티칭 도형은 Teal(어두운 청록) — 검사 결과 측정 기하(순색 Cyan)와 색으로 구분.
-            search = new CvEditRect { Color = ViOverlayColor.Teal, Label = "Search" };
+            search = new CvEditRect { Color = ViColor.Teal, Label = "Search" };
             search.Set(SearchX, SearchY, SearchW, SearchH);
             search.AngleDeg = TrainShape == CvTrainShape.Circle ? 0 : TrainAngleDeg;
             search.Changed += (_, _) =>

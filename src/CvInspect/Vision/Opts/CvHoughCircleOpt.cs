@@ -62,7 +62,7 @@ public sealed class CvHoughCircleOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         var shapes = new List<CvEditShape>();
-        var expect = new CvEditArc { Color = ViOverlayColor.Yellow, Label = "Expect" };
+        var expect = new CvEditArc { Color = ViColor.Yellow, Label = "Expect" };
         expect.Set(CenterX, CenterY, Radius, 0, 360);
         expect.Changed += (_, _) =>
         {
@@ -74,7 +74,7 @@ public sealed class CvHoughCircleOpt : INotifyPropertyChanged, ICvShapeSource
 
         if (UseSearchRegion)
         {
-            var search = new CvEditRect { Color = ViOverlayColor.Teal, Label = "Search" };
+            var search = new CvEditRect { Color = ViColor.Teal, Label = "Search" };
             search.Set(SearchX, SearchY, SearchW, SearchH);
             search.Changed += (_, _) =>
             {

@@ -9,7 +9,7 @@ namespace CvInspect.Vision.Overlay;
 /// </summary>
 public static class ViDraw
 {
-    public static void AddFullLine(ViOverlay overlay, double x, double y, double angleDeg, int imgW, int imgH, ViOverlayColor color)
+    public static void AddFullLine(ViOverlay overlay, double x, double y, double angleDeg, int imgW, int imgH, ViColor color)
     {
         var rad = angleDeg * Math.PI / 180.0;
         var len = Math.Sqrt((double)imgW * imgW + (double)imgH * imgH);
@@ -31,7 +31,7 @@ public static class ViDraw
     /// <summary>기준각 → 측정각 스윕 아크 + 진행 방향 화살촉 + 텍스트 — 회전 편차(Δ)의 방향·크기 시인.
     /// sweepDeg 는 ±180 정규화 부호각 전제(짧은 쪽 스윕 — 180° 초과 아크를 그리지 않는다).
     /// 이미지 규약(y-아래)에서 + = 화면 시계방향. 텍스트 앵커는 스윕 중간각 반경 바깥, 경계 잘림 방지 클램프.</summary>
-    public static void AddAngleArc(ViOverlay overlay, double cx, double cy, double radius, double fromDeg, double sweepDeg, int imgW, int imgH, ViOverlayColor color, string text)
+    public static void AddAngleArc(ViOverlay overlay, double cx, double cy, double radius, double fromDeg, double sweepDeg, int imgW, int imgH, ViColor color, string text)
     {
         if (Math.Abs(sweepDeg) > 1e-6)
         {

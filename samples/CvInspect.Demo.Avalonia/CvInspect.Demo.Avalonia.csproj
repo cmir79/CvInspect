@@ -38,9 +38,10 @@
     <!-- 화면 VM 용 MVVM 툴킷 — WPF 데모와 같은 판(같은 VM 소스를 컴파일한다). -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <!-- 네이티브 런타임은 소비자가 고른다는 계약 — 앱이 소비자다. 빌드하는 OS 의 것만 받는다(시험 프로젝트와 같은 조건).
-         macOS 는 공식 런타임 패키지가 없어 여기서 고르지 않는다 — 그 OS 에서 돌리려면 맞는 런타임을 직접 넣는다. -->
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
-    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" Version="4.13.0.20260627" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+         macOS 런타임(OpenCvSharp5.runtime.osx.x64·osx.arm64)은 있지만 이 저장소에서 그 OS 로 돌려 본 적이 없어 여기서 고르지 않는다
+         — 그 OS 에서 돌리려면 맞는 런타임을 직접 넣는다. -->
+    <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261220" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="OpenCvSharp5.official.runtime.linux-x64" Version="5.1.0.20261220" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
   </ItemGroup>
 
   <!-- WPF 데모 csproj 와 같은 "LGPL 코덱 빼기" — 이유와 함정(단일 파일 deps.json 의 이름, 두 타깃이 필요한 까닭)은 그쪽 주석에 있다.

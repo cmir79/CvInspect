@@ -104,7 +104,7 @@ public sealed class CvFindLineOpt : INotifyPropertyChanged, ICvShapeSource
     /// <summary>편집 도형 — 탐색 선분(이동 + 양 끝점).</summary>
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
-        var seg = new CvEditSeg { Color = ViOverlayColor.Yellow, Label = "Line" };
+        var seg = new CvEditSeg { Color = ViColor.Yellow, Label = "Line" };
         seg.Set(StartX, StartY, EndX, EndY);
         seg.Changed += (_, _) =>
         {

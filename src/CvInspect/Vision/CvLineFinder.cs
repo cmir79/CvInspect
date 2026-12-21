@@ -105,18 +105,44 @@ public static class CvLineFinder
 
         var count = Math.Max(3, opt.NumCalipers);
 
-        var pts = new List<(double X, double Y)>();
-        for (var i = 0; i < count; i++)
+        var degree = CvParallel.CaliperDegree(CvParallel.MaxThreads, count, opt.SearchLength, opt.ProjectionLength);
+        List<(double X, double Y)> pts;
+        if (degree > 1)
         {
-            var t = (i + 0.5) / count;
-            var cx = sx + dxv * t;
-            var cy = sy + dyv * t;
+            // 병렬 판(CvParallel.MaxThreads) — 옵션은 루프 전에 한 번 읽는다(캘리퍼마다 다른 값을 보지 않게). 점은 번호순.
+            var searchLength = opt.SearchLength;
+            var projectionLength = opt.ProjectionLength;
+            var polarity = opt.Polarity;
+            var contrastThreshold = opt.ContrastThreshold;
+            var edgeSelect = opt.EdgeSelect;
+            pts = CvParallel.CollectCaliperPoints(count, degree, i =>
+            {
+                var t = (i + 0.5) / count;
+                var cx = sx + dxv * t;
+                var cy = sy + dyv * t;
 
-            var hit = CvCaliper.DetectEdge(img, cx, cy, nX, nY, dirX, dirY,
-                opt.SearchLength, opt.ProjectionLength, opt.Polarity, opt.ContrastThreshold, opt.EdgeSelect);
-            if (hit is null) continue;
+                var hit = CvCaliper.DetectEdge(img, cx, cy, nX, nY, dirX, dirY,
+                    searchLength, projectionLength, polarity, contrastThreshold, edgeSelect);
+                if (hit is null) return null;
 
-            pts.Add((cx + nX * hit.Value.S, cy + nY * hit.Value.S));
+                return (cx + nX * hit.Value.S, cy + nY * hit.Value.S);
+            });
+        }
+        else
+        {
+            pts = new List<(double X, double Y)>();
+            for (var i = 0; i < count; i++)
+            {
+                var t = (i + 0.5) / count;
+                var cx = sx + dxv * t;
+                var cy = sy + dyv * t;
+
+                var hit = CvCaliper.DetectEdge(img, cx, cy, nX, nY, dirX, dirY,
+                    opt.SearchLength, opt.ProjectionLength, opt.Polarity, opt.ContrastThreshold, opt.EdgeSelect);
+                if (hit is null) continue;
+
+                pts.Add((cx + nX * hit.Value.S, cy + nY * hit.Value.S));
+            }
         }
 
         if (pts.Count < 3) return null;

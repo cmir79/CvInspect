@@ -64,7 +64,7 @@ public sealed class CvRegionOpt : INotifyPropertyChanged, ICvShapeSource
     {
         if (Shape == CvRegionShape.Ring)
         {
-            var ring = new CvEditRing { Color = ViOverlayColor.Yellow, Label = "Ring", IsMovable = true };
+            var ring = new CvEditRing { Color = ViColor.Yellow, Label = "Ring", IsMovable = true };
             ring.Set(CenterX, CenterY, RMinPx, RMaxPx);
             ring.Changed += (_, _) =>
             {
@@ -75,7 +75,7 @@ public sealed class CvRegionOpt : INotifyPropertyChanged, ICvShapeSource
             return [ring];
         }
 
-        var rect = new CvEditRect { Color = ViOverlayColor.Yellow, Label = "Region", IsRotatable = true };
+        var rect = new CvEditRect { Color = ViColor.Yellow, Label = "Region", IsRotatable = true };
         rect.Set(RectX, RectY, RectW, RectH);
         rect.AngleDeg = RectAngleDeg;
         rect.Changed += (_, _) =>

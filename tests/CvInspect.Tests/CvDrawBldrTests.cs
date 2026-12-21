@@ -78,10 +78,11 @@ public class CvDrawBldrTests
         Assert.True(want.SequenceEqual(got), $"{why} (expected [{string.Join(' ', want)}], got [{string.Join(' ', got)}])");
     }
 
-    private static bool IsNamed(ViPaint p, ViOverlayColor c) => p.Named == c;
+    // 색은 ARGB 로 온다 — 네 바이트가 모두 같아야 같은 색이다(Red 와 Cyan 은 R·G·B 가 다 다르다).
+    private static bool IsNamed(ViPaint p, ViColor c) => p == ViPaint.Of(c) && p == ViPaint.Argb(c.A, c.R, c.G, c.B);
 
     private static bool IsArgb(ViPaint p, ViPaint want)
-        => p.Named is null && want.Named is null && p.A == want.A && p.R == want.R && p.G == want.G && p.B == want.B;
+        => p == want;
 
     private static List<ViPrim> Overlay(CvViewXform view, double labelScale, bool clip, int imgW, int imgH, params ViOverlayItem[] items)
     {
@@ -113,14 +114,14 @@ public class CvDrawBldrTests
     {
         var view = new CvViewXform(2, 10, 20);
         var dst = Overlay(view, 1, false, 100, 100,
-            new ViOverlaySeg { X1 = 0, Y1 = 0, X2 = 50, Y2 = 0, HasEndArrow = true, Color = ViOverlayColor.Red, StrokeScale = 2 });
+            new ViOverlaySeg { X1 = 0, Y1 = 0, X2 = 50, Y2 = 0, HasEndArrow = true, Color = ViColor.Red, StrokeScale = 2 });
         Seq(dst, "Line Fill", "the arrow head is filled after the line so it sits on top of the line end");
         var line = (ViPrimLine)dst[0];
         NearPt((10, 20), line.P1, "the segment start goes through the view transform");
         NearPt((110, 20), line.P2, "the segment end goes through the view transform");
         Near(4, line.Stroke.Thick, "the overlay line thickness is the base 2 DIP times the stroke scale");
         Assert.False(line.Stroke.IsDashed, "an undashed item draws a solid line");
-        Assert.True(IsNamed(line.Stroke.Paint, ViOverlayColor.Red), "the line takes the item color");
+        Assert.True(IsNamed(line.Stroke.Paint, ViColor.Red), "the line takes the item color");
         var fill = (ViPrimFill)dst[1];
         Assert.Equal(3, fill.Points.Length);
         NearPt((110, 20), fill.Points[0], "the arrow tip sits on the segment end");
@@ -145,16 +146,16 @@ public class CvDrawBldrTests
         // 앵커 (50,50) → 화면 (110,120). 10 pt × 배율 1.5 = 15 pt → 블록 4 글자 = 36 × 18.
         var view = new CvViewXform(2, 10, 20);
         var dst = Overlay(view, 1.5, false, 100, 100,
-            new ViOverlayLabel { Text = "abcd", X = 50, Y = 50, FontSize = 10, Align = align, Color = ViOverlayColor.Cyan });
+            new ViOverlayLabel { Text = "abcd", X = 50, Y = 50, FontSize = 10, Align = align, Color = ViColor.Cyan });
         Seq(dst, "Box Text", "the background box is filled before the text so the text stays readable on top of it");
         var text = (ViPrimText)dst[1];
         NearPt((ox, oy), text.Origin, "the block's top-left is the anchor shifted by the measured size per the alignment");
         Assert.True(text.SizePt == 15f, "a non-HUD label's font size is multiplied by the surface label scale");
         Assert.True(text.Metric is { Width: 36 }, "a single-color label is drawn with the metric it was measured with");
         Assert.True(text.Role == ViFontRole.Data, "overlay labels use the data font role");
-        Assert.True(IsNamed(text.Paint, ViOverlayColor.Cyan), "the label text takes the item color");
+        Assert.True(IsNamed(text.Paint, ViColor.Cyan), "the label text takes the item color");
         var measured = Tm.Last["abcd"];
-        Assert.True(measured.Role == ViFontRole.Data && IsNamed(measured.Paint, ViOverlayColor.Cyan),
+        Assert.True(measured.Role == ViFontRole.Data && IsNamed(measured.Paint, ViColor.Cyan),
             "the label is measured with the role and color it is drawn with — the adapter reuses the measured object");
         Assert.True(measured.SizeDip == ViDrawGeom.LabelDip(15f) && text.SizeDip == measured.SizeDip,
             "the core resolves the clamped DIP size once and both the measure and the draw use it");
@@ -201,8 +202,8 @@ public class CvDrawBldrTests
         var view = new CvViewXform(1, 0, 0);
         var dst = Overlay(view, 1, false, 100, 100, new ViOverlayLabel
         {
-            Text = "ab\ncd\nef", X = 30, Y = 40, FontSize = 10, Align = ViOverlayAlign.TopLeft, Color = ViOverlayColor.Green,
-            LineColors = [ViOverlayColor.Red, null],
+            Text = "ab\ncd\nef", X = 30, Y = 40, FontSize = 10, Align = ViOverlayAlign.TopLeft, Color = ViColor.Green,
+            LineColors = [ViColor.Red, null],
         });
         Seq(dst, "Box Text*3", "a per-line-colored label is one background then one text per line");
         var lines = dst.Skip(1).Cast<ViPrimText>().ToArray();
@@ -212,9 +213,9 @@ public class CvDrawBldrTests
             NearPt((30, 40 + i * 12), lines[i].Origin, "each line steps down by the block height divided by the line count");
             Assert.True(lines[i].Metric is null, "a split line is re-measured by the adapter, not drawn with the whole-block metric");
         }
-        Assert.True(IsNamed(lines[0].Paint, ViOverlayColor.Red), "a line with its own color uses it");
-        Assert.True(IsNamed(lines[1].Paint, ViOverlayColor.Green), "a null entry falls back to the item color");
-        Assert.True(IsNamed(lines[2].Paint, ViOverlayColor.Green), "a line beyond the color list falls back to the item color");
+        Assert.True(IsNamed(lines[0].Paint, ViColor.Red), "a line with its own color uses it");
+        Assert.True(IsNamed(lines[1].Paint, ViColor.Green), "a null entry falls back to the item color");
+        Assert.True(IsNamed(lines[2].Paint, ViColor.Green), "a line beyond the color list falls back to the item color");
         // 배경은 블록 전체의 잉크 — 폭 2 글자 × 0.6 × 10 = 12, 높이 36.
         NearBox(new ViBox(30 + 1.2 - 2, 40 + 3.6 - 2, 9.6 + 4, 28.8 + 4), ((ViPrimBox)dst[0]).Box,
             "the background covers the ink of the whole block, not of one line");
@@ -255,7 +256,7 @@ public class CvDrawBldrTests
     {
         var view = new CvViewXform(2, 10, 20);
         var dst = Overlay(view, 1, false, 100, 100,
-            new ViOverlayRect { CenterX = 50, CenterY = 40, Width = 20, Height = 10, Color = ViOverlayColor.Orange, IsDashed = true });
+            new ViOverlayRect { CenterX = 50, CenterY = 40, Width = 20, Height = 10, Color = ViColor.Orange, IsDashed = true });
         Seq(dst, "Path", "a rect is one closed figure so the corners join instead of leaving notches");
         var path = (ViPrimPath)dst[0];
         Assert.True(path.IsClosed, "the rect path closes back to its first corner");
@@ -312,7 +313,7 @@ public class CvDrawBldrTests
         var view = new CvViewXform(2, 10, 20);
         ViOverlayRect R(double fill) => new()
         {
-            CenterX = 50, CenterY = 40, Width = 20, Height = 10, AngleDeg = 30, Color = ViOverlayColor.Orange, IsDashed = true, StrokeScale = 1.5, FillOpacity = fill,
+            CenterX = 50, CenterY = 40, Width = 20, Height = 10, AngleDeg = 30, Color = ViColor.Orange, IsDashed = true, StrokeScale = 1.5, FillOpacity = fill,
         };
         var plain = Overlay(view, 1, false, 100, 100, R(0));
         Seq(plain, "Path", "opacity 0 is the 0.35 list exactly — no tint primitive, so the screen is byte-identical to an item without FillOpacity");
@@ -320,7 +321,7 @@ public class CvDrawBldrTests
         Seq(filled, "Tint Path", "the fill comes first and the outline after it — every named colour is opaque, so order cannot change a fully covered outline pixel; fill then outline fixes the anti-aliased edge pixels and gives host renderers one order to reproduce");
         var tint = (ViPrimTint)filled[0];
         Assert.True(tint.Alpha == 102, $"alpha = round(0.4 x 255) = 102 (got {tint.Alpha})");
-        Assert.True(IsNamed(tint.Paint, ViOverlayColor.Orange), "the fill takes the item colour; the adapter maps the named colour and applies the alpha");
+        Assert.True(IsNamed(tint.Paint, ViColor.Orange), "the fill takes the item colour; the adapter multiplies the colour alpha by this alpha");
         var path = (ViPrimPath)filled[1];
         SamePath((ViPrimPath)plain[0], path, "the outline with a fill is the same primitive as without one");
         Assert.True(tint.Count == 4, $"the rect fill is the four corners (got {tint.Count})");
@@ -358,12 +359,12 @@ public class CvDrawBldrTests
     {
         var view = new CvViewXform(2, 5, 5);
         (double X, double Y)[] pts = [(1, 1), (20, 5), (10, 30), (2, 18)];
-        var closedPlain = Overlay(view, 1, false, 100, 100, new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViOverlayColor.Cyan });
-        var closed = Overlay(view, 1, false, 100, 100, new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViOverlayColor.Cyan, FillOpacity = 0.25 });
+        var closedPlain = Overlay(view, 1, false, 100, 100, new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViColor.Cyan });
+        var closed = Overlay(view, 1, false, 100, 100, new ViOverlayPoly { Points = pts, IsClosed = true, Color = ViColor.Cyan, FillOpacity = 0.25 });
         Seq(closed, "Tint Path", "a closed poly with a fill draws the fill then its outline");
         var tint = (ViPrimTint)closed[0];
         var path = (ViPrimPath)closed[1];
-        Assert.True(tint.Alpha == 64 && IsNamed(tint.Paint, ViOverlayColor.Cyan), $"round(0.25 x 255) = 64 in the item colour (got {tint.Alpha})");
+        Assert.True(tint.Alpha == 64 && IsNamed(tint.Paint, ViColor.Cyan), $"round(0.25 x 255) = 64 in the item colour (got {tint.Alpha})");
         // Clear 는 IsPooled 인 ViPrimPath 의 배열만 풀에 돌려준다 — 채움(ViPrimTint)은 돌려주지 않으므로, 같은 배열을 나눠 쓰면 반환은 한 번이다.
         Assert.True(tint.Count == 4 && ReferenceEquals(tint.Points, path.Points),
             "the fill shares the outline's screen points — the same centre path, and the pooled array is returned once by the outline");

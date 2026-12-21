@@ -31,14 +31,15 @@ dotnet add package CvInspect.Avalonia
 ```
 
 This package references only `Avalonia` itself (12.1.4 or later) and the managed CvInspect assemblies
-(`CvInspect` → `OpenCvSharp4`). **The application picks the rest:**
+(`CvInspect` → `OpenCvSharp5`). **The application picks the rest:**
 
 - the platform and renderer, e.g. `Avalonia.Desktop` (which brings Skia and the text shaper);
 - a theme, e.g. `Avalonia.Themes.Fluent` — the controls use standard Avalonia controls (buttons,
   menus, text boxes, scroll viewers) and do not ship or force a theme, so **with no theme loaded
   those parts have no template and are not drawn**;
 - fonts, if wanted — `.WithInterFont()` in the Quick start below comes from `Avalonia.Fonts.Inter`;
-- a native OpenCV runtime, e.g. `OpenCvSharp4.runtime.win` or `OpenCvSharp4.official.runtime.linux-x64`.
+- a native OpenCV runtime of the same version as the managed binding (5.1.0.20261220), e.g. `OpenCvSharp5.runtime.win` or
+  `OpenCvSharp5.official.runtime.linux-x64` — check the pair once at startup, before any other OpenCV call, with `CvNative.Probe()` (see the root README).
 
 **Keep every `Avalonia.*` package on the same version.** Referencing a lower `Avalonia` directly stops
 the restore (NU1605), but an `Avalonia.Desktop` of a lower version mixes versions without any warning.
@@ -80,7 +81,7 @@ project can reference both packages.
 | Member | Type | Meaning |
 |---|---|---|
 | `Frame` | `Mat` or `ICvPixelSource` | Frame to display — a `Mat` is copied on assignment, an `ICvPixelSource` (e.g. `CamFrame` from CvInspect.Imaging) is held by reference. `null` shows a placeholder. Auto-fits when the frame dimensions change and when the display area is resized — a resize replaces a manual zoom. |
-| `Overlay` | `ViOverlay` | Result graphics; replace the reference to refresh. Lines are drawn at a screen-fixed width (2 for segments and rects, 1.2 for polylines, device-independent pixels), multiplied by an item's `StrokeScale` (invalid values draw as `1.0`, others are clamped to 0.25–50). A rect's or closed polygon's `FillOpacity` (0–1, default 0) draws a translucent fill in the item's colour under its unchanged outline — the rule (NaN and negative values mean 0 and values above 1 mean 1, then alpha = `Math.Round(v × 255, MidpointRounding.AwayFromZero)`; fill first; fill area = the outline's centre path) is in the core [README](https://github.com/cmir79/CvInspect#readme) and on the property; it follows `ClipOverlayToImage`, the 👁 hide toggle and `RenderWithOverlay` like the rest of the overlay. |
+| `Overlay` | `ViOverlay` | Result graphics; replace the reference to refresh. Lines are drawn at a screen-fixed width (2 for segments and rects, 1.2 for polylines, device-independent pixels), multiplied by an item's `StrokeScale` (invalid values draw as `1.0`, others are clamped to 0.25–50). Each item is drawn in its `Color` (`ViColor`, ARGB, since 0.37); a colour alpha below 255 draws its lines, boxes and text translucent. A rect's or closed polygon's `FillOpacity` (0–1, default 0) draws a translucent fill in the item's colour under its unchanged outline — the rule (NaN and negative values mean 0 and values above 1 mean 1, then alpha = `Math.Round(v × 255, MidpointRounding.AwayFromZero)` multiplied by the colour alpha as `(Color.A * alpha + 127) / 255`; fill first; fill area = the outline's centre path) is in the core [README](https://github.com/cmir79/CvInspect#readme) and on the property; it follows `ClipOverlayToImage`, the 👁 hide toggle and `RenderWithOverlay` like the rest of the overlay. |
 | `ClipOverlayToImage` | `bool` | Clip `Overlay` to the drawn image (default `false`). The corner summary HUD and `Shapes` are never clipped. |
 | `OverlayLabelScale` | `double` | Text size multiplier for `Overlay` labels on this control only (default `1.0`). The corner HUD, shapes, lines and shape name tags keep their size. Zero, negative, NaN and infinity are rejected. |
 | `Shapes` | `IReadOnlyList<CvEditShape>` | Editable teaching shapes; drag edits raise `Changed` immediately. The control subscribes to each shape's `Changed` only while it is loaded, so a long-lived shape list never keeps a discarded control alive. Change shape values (and so raise `Changed`) on the UI thread — drawing reads them there. |
@@ -220,6 +221,13 @@ Toolbar accents use the host's `PrimaryBrush` / `SuccessBrush` / `DangerBrush` k
 and fall back to fixed colors otherwise. **The Fluent and Simple themes do not define these keys**, so
 with those themes the fixed colors are used unless the application defines them.
 
+Overlay colors are `ViColor` values (ARGB, since 0.37), drawn as given. The seven static colors
+(`Green`, `Red`, `Cyan`, `Orange`, `Yellow`, `White`, `Teal`) draw the same named-color values as before
+and were chosen against a dark view — a host that lightens the view should choose its overlay colors to
+match. Overlay items take any `ViColor` (`ViColor.FromArgb`, `WithAlpha`, or `ViColor.Parse` / `ParseOr`
+for the 141 standard names, `#RRGGBB` and alpha-first `#AARRGGBB`) — see the core
+[README](https://github.com/cmir79/CvInspect#readme).
+
 Text in the display (status bar, overlay labels) uses the font list
 `Consolas, Cascadia Mono, DejaVu Sans Mono, Menlo`. Toolbar icons are vector paths, not text, so
 they need no icon or emoji font. Icons without an accent are drawn in `ToolbarForegroundKey` or, by
@@ -248,7 +256,7 @@ so the tests that measure that text compare ratios rather than pixel counts.
 
 What that does not cover:
 
-- a real window, except one consumer's report: on one Windows development PC their host ran these
+- a real window, except one consumer's report (a 0.34 build, before the OpenCvSharp5 move): on one Windows development PC their host ran these
   controls in a real Win32 window, with a live camera and the mouse (toolbar, theme keys, a language
   switch, live frames), but not the right-click menu, the property editor's action rows or shape
   dragging, and which renderer that window used was not recorded. No Linux desktop (X11) has run them;

@@ -55,7 +55,7 @@ public sealed class CvRingFillOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         var (cx, cy) = CenterHook?.Invoke() ?? (0, 0);
-        var ring = new CvEditRing { Color = ViOverlayColor.Teal, Label = "Ring" };
+        var ring = new CvEditRing { Color = ViColor.Teal, Label = "Ring" };
         ring.Set(cx, cy, RMinPx, RMaxPx);
         ring.Changed += (_, _) =>
         {

@@ -156,9 +156,9 @@ public class CvCropTests
     {
         const double imgW = 1000, imgH = 800, x = 300, y = 200, w = 400, h = 300;
         var src = new ViOverlay();
-        var seg = new ViOverlaySeg { X1 = 310, Y1 = 220, X2 = 350, Y2 = 260, HasEndArrow = true, IsDashed = true, Color = ViOverlayColor.Cyan };
-        var rect = new ViOverlayRect { CenterX = 400, CenterY = 300, Width = 50, Height = 30, AngleDeg = 10, Color = ViOverlayColor.Orange, IsDashed = true };
-        var poly = new ViOverlayPoly { Points = [(300, 200), (320, 210)], IsClosed = false, Color = ViOverlayColor.Teal, IsDashed = true };
+        var seg = new ViOverlaySeg { X1 = 310, Y1 = 220, X2 = 350, Y2 = 260, HasEndArrow = true, IsDashed = true, Color = ViColor.Cyan };
+        var rect = new ViOverlayRect { CenterX = 400, CenterY = 300, Width = 50, Height = 30, AngleDeg = 10, Color = ViColor.Orange, IsDashed = true };
+        var poly = new ViOverlayPoly { Points = [(300, 200), (320, 210)], IsClosed = false, Color = ViColor.Teal, IsDashed = true };
         var boxLabel = new ViOverlayLabel { Text = "[OK] A 12", X = 330, Y = 240, Align = ViOverlayAlign.BottomLeft };
         var centredHud = new ViOverlayLabel { Text = "[NG] centred", X = 500, Y = 250, Align = ViOverlayAlign.TopCenter, IsHud = true };
         src.Add(seg);
@@ -170,7 +170,7 @@ public class CvCropTests
         src.AddSummary(30, false, "tl-y");
         src.AddSummary(ViHudPos.TopRight, imgW, imgH, true, "tr");
         src.AddSummary(ViHudPos.BottomLeft, imgW, imgH, false, "bl");
-        src.AddSummary(ViHudPos.BottomRight, imgW, imgH, true, "br", [("x", ViOverlayColor.Yellow)]);
+        src.AddSummary(ViHudPos.BottomRight, imgW, imgH, true, "br", [("x", ViColor.Yellow)]);
         var huds = src.Items.OfType<ViOverlayLabel>().Where(l => l.IsHud && !ReferenceEquals(l, centredHud)).ToList();
         Check(huds.Count == 5 && !boxLabel.IsHud,
             "every AddSummary branch marks its label as HUD; a corner-aligned box label starting with [OK] does not get the mark — Align and text cannot tell them apart");
@@ -179,28 +179,28 @@ public class CvCropTests
               && huds.Select(l => l.Hud?.Pos).SequenceEqual(new ViHudPos?[] { ViHudPos.TopLeft, ViHudPos.TopLeft, ViHudPos.TopRight, ViHudPos.BottomLeft, ViHudPos.BottomRight })
               && boxLabel.Hud is null && centredHud.Hud is null,
             "every AddSummary branch carries the verdict, title and corner it was given, so a screen reading the HUD apart never parses the [OK]/[NG] text or colour; labels made without it carry null");
-        Check(huds[0].Hud!.Lines.SequenceEqual(new (string, ViOverlayColor?)[] { ("a", null) }) && huds[1].Hud!.Lines.Count == 0
-              && huds[4].Hud!.Lines.SequenceEqual(new (string, ViOverlayColor?)[] { ("x", ViOverlayColor.Yellow) }),
+        Check(huds[0].Hud!.Lines.SequenceEqual(new (string, ViColor?)[] { ("a", null) }) && huds[1].Hud!.Lines.Count == 0
+              && huds[4].Hud!.Lines.SequenceEqual(new (string, ViColor?)[] { ("x", ViColor.Yellow) }),
             "the detail lines come back as given, with their colours, the title line not among them");
-        var callerLines = new List<(string Text, ViOverlayColor? Color)> { ("before", null) };
+        var callerLines = new List<(string Text, ViColor? Color)> { ("before", null) };
         var copied = new ViOverlay();
         copied.AddSummary(ViHudPos.TopLeft, 0, 0, true, "t", callerLines);
         var direct = new ViHudSummary(true, "t", callerLines, ViHudPos.TopLeft);   // 공개 생성자로 직접 만들어도 같아야 한다
         callerLines[0] = ("after", null);
         Check(((ViOverlayLabel)copied.Items[0]).Hud!.Lines[0].Text == "before" && direct.Lines[0].Text == "before",
             "the summary keeps its own copy of the lines, whichever way it is built — the drawn text cannot be changed afterwards, so the data must not be either");
-        Check(direct.Lines is not (string, ViOverlayColor?)[] && direct.Lines is not List<(string, ViOverlayColor?)>,
+        Check(direct.Lines is not (string, ViColor?)[] && direct.Lines is not List<(string, ViColor?)>,
             "and the list it hands out cannot be written through a cast");
-        Check(direct == new ViHudSummary(true, "t", new[] { ("before", (ViOverlayColor?)null) }, ViHudPos.TopLeft)
-              && direct != new ViHudSummary(true, "t", new[] { ("other", (ViOverlayColor?)null) }, ViHudPos.TopLeft),
+        Check(direct == new ViHudSummary(true, "t", new[] { ("before", (ViColor?)null) }, ViHudPos.TopLeft)
+              && direct != new ViHudSummary(true, "t", new[] { ("other", (ViColor?)null) }, ViHudPos.TopLeft),
             "two summaries with the same content are equal — the record compares the lines, not the list reference");
 
         // 줄별 색은 그려지는 줄과 1:1 이어야 한다 — 항목 안에 줄바꿈이 있어도 뒤 줄의 색이 밀리지 않게.
         var multi = new ViOverlay();
-        multi.AddSummary(ViHudPos.TopLeft, 0, 0, true, "t", new[] { ("err\nsecond", (ViOverlayColor?)ViOverlayColor.Orange), ("next", ViOverlayColor.Cyan) });
+        multi.AddSummary(ViHudPos.TopLeft, 0, 0, true, "t", new[] { ("err\nsecond", (ViColor?)ViColor.Orange), ("next", ViColor.Cyan) });
         var ml = (ViOverlayLabel)multi.Items[0];
         Check(ml.LineColors!.Count == ml.Text.Split('\n').Length
-              && ml.LineColors.SequenceEqual(new ViOverlayColor?[] { null, ViOverlayColor.Orange, ViOverlayColor.Orange, ViOverlayColor.Cyan })
+              && ml.LineColors.SequenceEqual(new ViColor?[] { null, ViColor.Orange, ViColor.Orange, ViColor.Cyan })
               && ml.Hud!.Lines.Count == 2,
             $"a coloured entry with a line break colours each drawn line; the next entry keeps its own colour ({string.Join(",", ml.LineColors)}); the summary keeps the entries as given");
         var before = src.Items.ToList();
@@ -212,12 +212,12 @@ public class CvCropTests
         Check(cut.Items.Count == src.Items.Count, "nothing is dropped — items outside the region are the renderer's to clip");
 
         var s = (ViOverlaySeg)cut.Items[0];
-        Check((s.X1, s.Y1, s.X2, s.Y2, s.HasEndArrow, s.IsDashed, s.Color) == (10, 20, 50, 60, true, true, ViOverlayColor.Cyan), $"segment moved by (-x,-y) with its style: {s.X1},{s.Y1}");
+        Check((s.X1, s.Y1, s.X2, s.Y2, s.HasEndArrow, s.IsDashed, s.Color) == (10, 20, 50, 60, true, true, ViColor.Cyan), $"segment moved by (-x,-y) with its style: {s.X1},{s.Y1}");
         var r = (ViOverlayRect)cut.Items[1];
-        Check((r.CenterX, r.CenterY, r.Width, r.Height, r.AngleDeg, r.Color, r.IsDashed) == (100, 100, 50, 30, 10, ViOverlayColor.Orange, true),
+        Check((r.CenterX, r.CenterY, r.Width, r.Height, r.AngleDeg, r.Color, r.IsDashed) == (100, 100, 50, 30, 10, ViColor.Orange, true),
             "rect moves its centre only and keeps its style");
         var p = (ViOverlayPoly)cut.Items[2];
-        Check(p.Points.SequenceEqual(new (double X, double Y)[] { (0, 0), (20, 10) }) && !p.IsClosed && p.Color == ViOverlayColor.Teal && p.IsDashed,
+        Check(p.Points.SequenceEqual(new (double X, double Y)[] { (0, 0), (20, 10) }) && !p.IsClosed && p.Color == ViColor.Teal && p.IsDashed,
             "poly points move and it keeps its style");
         var bl = (ViOverlayLabel)cut.Items[3];
         Check((bl.X, bl.Y, bl.Align, bl.IsHud) == (30, 40, ViOverlayAlign.BottomLeft, false), "a non-HUD label moves with its geometry");
@@ -231,7 +231,7 @@ public class CvCropTests
         fresh.AddSummary(30, false, "tl-y");
         fresh.AddSummary(ViHudPos.TopRight, w, h, true, "tr");
         fresh.AddSummary(ViHudPos.BottomLeft, w, h, false, "bl");
-        fresh.AddSummary(ViHudPos.BottomRight, w, h, true, "br", [("x", ViOverlayColor.Yellow)]);
+        fresh.AddSummary(ViHudPos.BottomRight, w, h, true, "br", [("x", ViColor.Yellow)]);
         var got = cut.Items.Skip(5).OfType<ViOverlayLabel>().ToList();
         for (var i = 0; i < 5; i++)
         {

@@ -39,7 +39,7 @@ public sealed class CvUnwrapOpt : INotifyPropertyChanged, ICvShapeSource
     public IReadOnlyList<CvEditShape>? CreateShapes(Action onEdited)
     {
         var (cx, cy) = CenterHook?.Invoke() ?? (0, 0);
-        var ring = new CvEditRing { Color = ViOverlayColor.Teal, Label = "Band" };
+        var ring = new CvEditRing { Color = ViColor.Teal, Label = "Band" };
         ring.Set(cx, cy, RMin, RMax);
         ring.Changed += (_, _) =>
         {

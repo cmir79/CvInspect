@@ -417,7 +417,7 @@ public sealed class VirtualCam : ICam
         }
 
         // 버퍼 래핑 Mat — Emit 파이프라인 안에서만 살고 실체화(CamFrame) 후 정리된다.
-        return Mat.FromPixelData(_height, _width, _color ? MatType.CV_8UC3 : MatType.CV_8UC1, buffer, _stride);
+        return Mat.WrapPixelData(_height, _width, _color ? MatType.CV_8UC3 : MatType.CV_8UC1, buffer, _stride);
     }
 
     private void EnsureConnected()

@@ -93,7 +93,8 @@ Windows only (WPF). The same window on Avalonia (from source only; on Linux it h
 recipe and synthetic part, so both show the same thing. A USB webcam is optional — without one the source list holds only the synthetic
 part. The recipe runner (`DemoRecipeRunner`) is pure and deterministic — the WPF test
 suite trains the default recipe on the reference part, runs it on a shifted-and-rotated one and checks
-that the pose angle, the followed line, circle and blob all land within a pixel of where the geometry
-went; saves and reloads a recipe and checks the run is identical; runs a half-resolution stage and a
+that every tool is OK, that the pose lands within 1.5 px (per axis) and 1° of where the part went and the
+circle within 1.5 px, and that the blob search region still finds exactly one blob; saves and reloads a
+recipe and checks the run gives the same tool summaries; runs a half-resolution stage and a
 cropped one to check that the space maps hold both ways; and loads a pre-0.27 folder to check the
 crop moves into its own tool with the run unchanged.
