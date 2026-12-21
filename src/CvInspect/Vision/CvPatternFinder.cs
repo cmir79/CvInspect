@@ -6,7 +6,7 @@ namespace CvInspect.Vision;
 /// <summary>
 /// 패턴 파인더 — 각도(+옵션 스케일) 스텝 회전 템플릿 매칭.
 /// 코스(축소·굵은 각도 스텝 × 스케일 그리드) → 파인(원본·최적 스케일에서 가는 각도 스텝) → 파라볼라 각도 보간.
-/// 각도 스윕은 시도별 독립이라 병렬 실행 (Parallel.For).
+/// 각도 스윕은 시도별 독립이라 병렬 실행 (Parallel.For — 상한은 CvParallel.MaxThreads, 설정 안 함이면 상한 없음).
 /// 최적 후보를 스코어와 함께 반환 — AcceptScore 판정은 호출자 몫 (기각 스코어도 진단/티칭 참고에 쓰임).
 /// null 은 구조적 불능(무특징 템플릿·탐색 공간 부족)만.
 /// <b>회전 방식은 학습 모양에 따라 갈린다.</b> 사각은 <b>장면을 돌려</b> 무마스크로 매칭한다 —
@@ -272,7 +272,7 @@ public static class CvPatternFinder
             (double Score, double Theta, Point Loc) SweepTheta((Mat Templ, Mat Mask, Mat Gate) s, List<double> angles)
             {
                 var arr = new (double Score, Point Loc)[angles.Count];
-                System.Threading.Tasks.Parallel.For(0, angles.Count, i =>
+                CvParallel.PatternFor(angles.Count, i =>
                     arr[i] = TryAngle(searchSmall, s.Templ, s.Mask, s.Gate, angles[i], coarseCenter));
                 var b = 0;
                 for (var i = 1; i < arr.Length; i++)
@@ -299,7 +299,7 @@ public static class CvPatternFinder
                 var others = scaleList.Where(v => Math.Abs(v - 1.0) > 1e-9).ToArray();
                 var anchorTheta = coarseBestTheta;
                 var sres = new (double Score, Point Loc)[others.Length];
-                System.Threading.Tasks.Parallel.For(0, others.Length, i =>
+                CvParallel.PatternFor(others.Length, i =>
                 {
                     var sp = BuildSmall(others[i]);
                     if (sp is null) { sres[i] = (double.NegativeInfinity, default); return; }
@@ -356,7 +356,7 @@ public static class CvPatternFinder
                 {
                     var sepCoarse = Math.Max(2.0, sepBase * coarseBestScale * cs);
                     var peaks = new (double Score, Point Loc)[coarseThetas.Count][];
-                    System.Threading.Tasks.Parallel.For(0, coarseThetas.Count, i =>
+                    CvParallel.PatternFor(coarseThetas.Count, i =>
                         peaks[i] = TryAngleTop(searchSmall, sFinal.Value.Templ, sFinal.Value.Mask, sFinal.Value.Gate,
                             coarseThetas[i], coarseCenter, want, sepCoarse));
                     for (var i = 0; i < peaks.Length; i++)
@@ -429,7 +429,7 @@ public static class CvPatternFinder
             using var fineGate = BuildEnergyGate(fineSearch, fine.Templ, fine.Mask);
             var scores = new double[thetas.Count];
             var locs = new Point[thetas.Count];
-            System.Threading.Tasks.Parallel.For(0, thetas.Count, i =>
+            CvParallel.PatternFor(thetas.Count, i =>
                 (scores[i], locs[i]) = TryAngle(fineSearch, fine.Templ, fine.Mask, fineGate, thetas[i], fineCenter));
 
             var best = 0;
@@ -494,7 +494,7 @@ public static class CvPatternFinder
             if (thetasFull.Count == 0) thetasFull.Add(centerDeg);
 
             var pk = new (double Score, Point Loc)[thetasFull.Count][];
-            System.Threading.Tasks.Parallel.For(0, thetasFull.Count, i =>
+            CvParallel.PatternFor(thetasFull.Count, i =>
                 pk[i] = TryAngleTop(searchMat, fine.Templ, fine.Mask, fullGate, thetasFull[i], fineCenterFull, want, sepFull));
             for (var i = 0; i < pk.Length; i++)
                 foreach (var q in pk[i]) seeds.Add((q.Score, q.Loc, thetasFull[i]));
@@ -721,7 +721,7 @@ public static class CvPatternFinder
 
                 var arr = angles.ToArray();
                 var res = new (double S, Point2d P)[arr.Length];
-                System.Threading.Tasks.Parallel.For(0, arr.Length, i =>
+                CvParallel.PatternFor(arr.Length, i =>
                 {
                     var top = TopAtAngle(sceneSmall, templ, arr[i], cw * cs, ch * cs, PivotSmall(pivot, cs), 1, 0, null, realSmall);
                     res[i] = top.Length > 0 ? top[0] : (double.NegativeInfinity, default);
@@ -746,7 +746,7 @@ public static class CvPatternFinder
                 var others = scaleList.Where(v => Math.Abs(v - 1.0) > 1e-9).ToArray();
                 var sres = new (double Score, double Theta, Point2d Pt)[others.Length];
                 var anchor = bestTheta;
-                System.Threading.Tasks.Parallel.For(0, others.Length, i => sres[i] = Sweep(others[i], [anchor]));
+                CvParallel.PatternFor(others.Length, i => sres[i] = Sweep(others[i], [anchor]));
                 for (var i = 0; i < others.Length; i++)
                 {
                     if (sres[i].Score > bestScore) { bestScore = sres[i].Score; bestScale = others[i]; bestPt = sres[i].Pt; }
@@ -772,7 +772,7 @@ public static class CvPatternFinder
                     var sepCoarse = Math.Max(2.0, sepBase * bestScale * cs);
                     var arr = thetas.ToArray();
                     var peaks = new (double S, Point2d P)[arr.Length][];
-                    System.Threading.Tasks.Parallel.For(0, arr.Length, i =>
+                    CvParallel.PatternFor(arr.Length, i =>
                         peaks[i] = TopAtAngle(sceneSmall, templ, arr[i], cw * cs, ch * cs, PivotSmall(pivot, cs), want, sepCoarse, null, realSmall));
                     for (var i = 0; i < peaks.Length; i++)
                         foreach (var pk in peaks[i])
@@ -797,7 +797,7 @@ public static class CvPatternFinder
 
             var arrFull = ftFull.ToArray();
             var pk = new (double S, Point2d P)[arrFull.Length][];
-            System.Threading.Tasks.Parallel.For(0, arrFull.Length, i =>
+            CvParallel.PatternFor(arrFull.Length, i =>
                 pk[i] = TopAtAngle(scene, fineTempl, arrFull[i], cw, ch, pivot, want, sepFallback, null, realRect));
             for (var i = 0; i < pk.Length; i++)
                 foreach (var q in pk[i]) seeds.Add((q.S, q.P, arrFull[i]));
@@ -814,7 +814,7 @@ public static class CvPatternFinder
             var arr = ft.ToArray();
             var fs = new double[arr.Length];
             var fp = new Point2d[arr.Length];
-            System.Threading.Tasks.Parallel.For(0, arr.Length, i =>
+            CvParallel.PatternFor(arr.Length, i =>
             {
                 var top = TopAtAngle(scene, fineTempl, arr[i], cw, ch, pivot, 1, 0,
                     localized ? (seedPt, roiSide) : null, realRect);

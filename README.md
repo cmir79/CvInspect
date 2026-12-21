@@ -231,6 +231,34 @@ put back and replay when a sink is attached again. The attach itself is one line
 CvLog.Sink = (level, source, message, ex) => myLogger.Log(level, source, message, ex);
 ```
 
+## Threads
+
+`CvParallel.MaxThreads` is the one parallelism cap for the tools, process-wide.
+
+- **0 (the default) means unset, which is the behaviour before the setting existed:** the line and circle
+  finders run their calipers one after another, and the pattern finder's angle and scale sweeps use
+  `Parallel.For` with no cap.
+- **1 or more caps both.** A line or circle finder pass splits its calipers across up to that many threads,
+  but only when the pass is large enough — calipers × profile length (2·max(2, ⌊search length / 2⌋) + 1) ×
+  projection width (at least 1) of at least 20,000 samples. Below that the pass stays serial, because waking pool
+  threads costs more than a small pass saves when it runs once per inspection. The default caliper size
+  (search 40, projection 5) stays serial even with 90 calipers. The pattern finder uses the value as
+  `MaxDegreeOfParallelism` for every sweep, so 1 makes it serial as well.
+- **Results do not depend on the thread count, down to the bit.** Caliper hits are written to their caliper's
+  slot and collected in caliper order (the fit depends on point order), and refit passes run one after
+  another. If calipers throw, the exception of the lowest-numbered one is rethrown in its own type, as the
+  serial loop would have thrown it — it is not wrapped in an `AggregateException`.
+- **If your application already runs several finder calls in parallel, leave it at 0 or 1** — nested
+  parallelism oversubscribes the thread pool.
+- The value is read once per loop (caliper pass or pattern sweep); changing it while a loop runs affects the
+  next loop. It is not part of any option class or recipe, and the library reads no environment variable —
+  set it at startup from your own configuration. Negative values throw `ArgumentOutOfRangeException`.
+
+Caliper samples are read through a pointer into the `Mat`. The only range check is the negated bounds test
+in `CvCaliper.SampleBilinear`, written so that NaN coordinates also fail it; an out-of-range or NaN
+coordinate that got past it would read outside the image and end the process. A disposed `Mat` passed to
+a caliper, line or circle finder throws `ObjectDisposedException`.
+
 ## Serializing tool options
 
 Tool option POCOs (`Cv*Opt`) are annotated for `System.Text.Json`: delegate-typed hook
@@ -312,7 +340,8 @@ Read these before adopting — they are real, and they are not going away soon.
 - **Template matching is intensity correlation, not geometric matching.** Scores degrade under
   occlusion and strong non-linear lighting; rotation and scale are stepped searches (angle
   refined to sub-step, scale on a grid); circular (masked) templates cost about 6× rectangular
-  ones; everything runs on the CPU (`Parallel.For`), there is no GPU path.
+  ones; everything runs on the CPU (`Parallel.For`, capped by `CvParallel.MaxThreads` — see
+  [Threads](#threads)), there is no GPU path.
 - **Calipers need a starting pose.** Line and circle finders search only within the caliper
   length around the taught geometry — a pattern finder or fixture has to bring them close first.
   The Hough circle finder is the only global search.
